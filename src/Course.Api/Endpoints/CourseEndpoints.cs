@@ -1,14 +1,14 @@
 using System.Diagnostics;
 using Course.Api.Contracts;
-using Course.Application.Abstractions;
 using Course.Application.Courses;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Course.Api.Endpoints;
 
-public static class CourseEndpoints
+public sealed class CourseEndpoints(IHttpContextAccessor httpContextAccessor)
+    : BaseEndpoints(httpContextAccessor)
 {
-    public static IEndpointRouteBuilder MapCourseEndpoints(this IEndpointRouteBuilder app)
+    public override void MapEndpoints(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/courses").WithTags("Courses");
 
@@ -17,42 +17,35 @@ public static class CourseEndpoints
         group.MapPost("/", Create);
         group.MapPut("/{id:int}", Update);
         group.MapDelete("/{id:int}", Delete);
-
-        return app;
     }
 
-    private static async Task<Ok<IReadOnlyList<CourseResponse>>> GetAll(
-        IMediator mediator, CancellationToken ct)
+    private async Task<Ok<IReadOnlyList<CourseResponse>>> GetAll(CourseQueries queries, CancellationToken ct)
     {
-        var courses = await mediator.SendAsync(new GetCoursesQuery(), ct);
+        var courses = await queries.GetAllAsync(ct);
         return TypedResults.Ok(courses);
     }
 
-    private static async Task<Results<Ok<CourseResponse>, NotFound>> GetById(
-        int id, IMediator mediator, CancellationToken ct)
+    private async Task<Results<Ok<CourseResponse>, NotFound>> GetById(int id, CourseQueries queries, CancellationToken ct)
     {
-        var course = await mediator.SendAsync(new GetCourseByIdQuery(id), ct);
+        var course = await queries.GetByIdAsync(id, ct);
         return course is null ? TypedResults.NotFound() : TypedResults.Ok(course);
     }
 
-    private static async Task<Created<CourseResponse>> Create(
-        CreateCourseRequest request, IMediator mediator, CancellationToken ct)
+    private async Task<Created<CourseResponse>> Create(CreateCourseRequest request, CancellationToken ct)
     {
-        var course = await mediator.SendAsync(request.ToCommand(), ct);
+        var course = await Mediator.SendAsync(request.ToCommand(), ct);
         return TypedResults.Created($"/api/courses/{course.Id}", course);
     }
 
-    private static async Task<Results<Ok<CourseResponse>, NotFound>> Update(
-        int id, UpdateCourseRequest request, IMediator mediator, CancellationToken ct)
+    private async Task<Results<Ok<CourseResponse>, NotFound>> Update(int id, UpdateCourseRequest request, CancellationToken ct)
     {
-        var course = await mediator.SendAsync(request.ToCommand(id), ct);
+        var course = await Mediator.SendAsync(request.ToCommand(id), ct);
         return course is null ? TypedResults.NotFound() : TypedResults.Ok(course);
     }
 
-    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> Delete(
-        int id, IMediator mediator, CancellationToken ct)
+    private async Task<Results<NoContent, NotFound, ProblemHttpResult>> Delete(int id, CancellationToken ct)
     {
-        var result = await mediator.SendAsync(new DeleteCourseCommand(id), ct);
+        var result = await Mediator.SendAsync(new DeleteCourseCommand(id), ct);
 
         return result switch
         {

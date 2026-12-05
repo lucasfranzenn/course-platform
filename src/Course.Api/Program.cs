@@ -18,6 +18,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
         "dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" " +
         "\"Host=localhost;Port=5432;Database=course_system;Username=postgres;Password=postgres\" --project src/Course.Api");
 
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 
@@ -51,6 +52,6 @@ app.UseCors(opt => opt
 
 app.UseHttpsRedirection();
 
-app.MapCourseEndpoints();
+app.MapEndpoints<CourseEndpoints>();
 
 app.Run();

@@ -1,4 +1,5 @@
 using Course.Application.Abstractions;
+using Course.Application.Courses;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Course.Application;
@@ -7,6 +8,10 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        // Leitura: classes de consulta injetadas direto no endpoint (sem mediator).
+        services.AddScoped<CourseQueries>();
+
+        // Escrita: commands passam pelo mediator.
         services.AddScoped<IMediator, Mediator>();
 
         // Registra cada handler deste projeto pela interface IRequestHandler<,> que ele implementa.
