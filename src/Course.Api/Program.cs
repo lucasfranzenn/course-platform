@@ -1,3 +1,6 @@
+using Course.Api.Endpoints;
+using Course.Application;
+using Course.Infrastructure;
 using Course.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,9 +18,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
         "dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" " +
         "\"Host=localhost;Port=5432;Database=course_system;Username=postgres;Password=postgres\" --project src/Course.Api");
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(connectionString)
-           .UseSnakeCaseNamingConvention());
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(connectionString);
 
 var app = builder.Build();
 
@@ -48,5 +50,7 @@ app.UseCors(opt => opt
     .WithOrigins(["http://localhost:3000","https://localhost:3000"]));
 
 app.UseHttpsRedirection();
+
+app.MapCourseEndpoints();
 
 app.Run();
