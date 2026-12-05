@@ -8,6 +8,9 @@ export default function Footer() {
         <Typography variant="body2" color="text.secondary">
           © {new Date().getFullYear()} {config.appName}. Todos os direitos reservados.
         </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Não afiliado à Riot Games. Valorant é marca registrada da Riot Games, Inc.
+        </Typography>
       </Container>
     </Box>
   )
