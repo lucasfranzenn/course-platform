@@ -3,7 +3,7 @@ import { Box, Button, Container, Stack, Typography } from '@mui/material'
 // Primeira dobra: promessa + CTA principal (rola até o plano) + CTA secundário (rola até "o que você aprende").
 export default function HeroSection() {
   return (
-    <Box component="section" sx={{ py: { xs: 10, md: 16 } }}>
+    <Box component="section" id="inicio" sx={{ py: { xs: 10, md: 16 }, scrollMarginTop: 64 }}>
       <Container maxWidth="md" sx={{ textAlign: 'center' }}>
         <Typography
           variant="h2"
