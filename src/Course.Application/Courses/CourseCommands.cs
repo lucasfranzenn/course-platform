@@ -9,20 +9,13 @@ public sealed record CreateCourseCommand(string Title, string Description) : IRe
 
 public sealed record UpdateCourseCommand(int Id, string Title, string Description) : IRequest<CourseResponse?>;
 
-public sealed record DeleteCourseCommand(int Id) : IRequest<DeleteCourseResult>;
-
-public enum DeleteCourseResult
-{
-    Deleted,
-    NotFound,
-    HasModules
-}
+public sealed record DeleteCourseCommand(int Id) : IRequest<bool>;
 
 // Um handler por agregado (como o CustomerCommandHandler do Equinox): todas as escritas de curso ficam juntas.
 public sealed class CourseCommandHandler(IAppDbContext db) :
     IRequestHandler<CreateCourseCommand, CourseResponse>,
     IRequestHandler<UpdateCourseCommand, CourseResponse?>,
-    IRequestHandler<DeleteCourseCommand, DeleteCourseResult>
+    IRequestHandler<DeleteCourseCommand, bool>
 {
     public async Task<CourseResponse> HandleAsync(CreateCourseCommand command, CancellationToken ct = default)
     {
@@ -53,16 +46,18 @@ public sealed class CourseCommandHandler(IAppDbContext db) :
         return course.ToResponse();
     }
 
-    public async Task<DeleteCourseResult> HandleAsync(DeleteCourseCommand command, CancellationToken ct = default)
+    // Retorna false quando o curso não existe (a API transforma em 404).
+    // Exclusão em cascata: o banco apaga os módulos e as aulas do curso (ON DELETE CASCADE).
+    // A confirmação e a permissão do usuário ficam a cargo do client por enquanto.
+    public async Task<bool> HandleAsync(DeleteCourseCommand command, CancellationToken ct = default)
     {
-        // TODO: implementar a regra de exclusão de curso.
-        //
-        // Contexto: no banco, a FK modules -> courses (e lessons -> modules) está com ON DELETE CASCADE.
-        // Ou seja, um "DELETE /api/courses/1" hoje apagaria o curso + TODOS os módulos + TODAS as aulas.
-        //
-        // Decidir o comportamento:
-        //   - Bloquear: se o curso tiver módulos, retornar DeleteCourseResult.HasModules (vira 409 na API).
-        //   - Cascata:  apagar tudo e nunca retornar HasModules.
-        throw new NotImplementedException();
+        var course = await db.Courses.FirstOrDefaultAsync(c => c.Id == command.Id, ct);
+        if (course is null)
+            return false;
+
+        db.Courses.Remove(course);
+        await db.SaveChangesAsync(ct);
+
+        return true;
     }
 }

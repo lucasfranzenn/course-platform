@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Course.Api.Contracts;
 using Course.Application.Courses;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -43,19 +42,9 @@ public sealed class CourseEndpoints(IHttpContextAccessor httpContextAccessor)
         return course is null ? TypedResults.NotFound() : TypedResults.Ok(course);
     }
 
-    private async Task<Results<NoContent, NotFound, ProblemHttpResult>> Delete(int id, CancellationToken ct)
+    private async Task<Results<NoContent, NotFound>> Delete(int id, CancellationToken ct)
     {
-        var result = await Mediator.SendAsync(new DeleteCourseCommand(id), ct);
-
-        return result switch
-        {
-            DeleteCourseResult.Deleted => TypedResults.NoContent(),
-            DeleteCourseResult.NotFound => TypedResults.NotFound(),
-            DeleteCourseResult.HasModules => TypedResults.Problem(
-                title: "O curso possui módulos.",
-                detail: "Remova os módulos do curso antes de excluí-lo.",
-                statusCode: StatusCodes.Status409Conflict),
-            _ => throw new UnreachableException()
-        };
+        var deleted = await Mediator.SendAsync(new DeleteCourseCommand(id), ct);
+        return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
     }
 }
