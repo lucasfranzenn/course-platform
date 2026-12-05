@@ -1,5 +1,6 @@
 using Course.Api.Contracts;
 using Course.Application.Courses;
+using Course.Domain.Constants;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Course.Api.Endpoints;
@@ -11,11 +12,12 @@ public sealed class CourseEndpoints(IHttpContextAccessor httpContextAccessor)
     {
         var group = app.MapGroup("/api/courses").WithTags("Courses");
 
+        // Leitura é pública (catálogo); escrita só para admin.
         group.MapGet("/", GetAll);
         group.MapGet("/{id:int}", GetById);
-        group.MapPost("/", Create);
-        group.MapPut("/{id:int}", Update);
-        group.MapDelete("/{id:int}", Delete);
+        group.MapPost("/", Create).RequireAuthorization(Roles.Admin);
+        group.MapPut("/{id:int}", Update).RequireAuthorization(Roles.Admin);
+        group.MapDelete("/{id:int}", Delete).RequireAuthorization(Roles.Admin);
     }
 
     private async Task<Ok<IReadOnlyList<CourseResponse>>> GetAll(CourseQueries queries, CancellationToken ct)

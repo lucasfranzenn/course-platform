@@ -1,8 +1,11 @@
 using Course.Api.Endpoints;
+using Course.Api.Extensions;
 using Course.Api.Middlewares;
 using Course.Application;
+using Course.Domain.Entities;
 using Course.Infrastructure;
 using Course.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,6 +28,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddIdentityWithCookies();
 
 var app = builder.Build();
 
@@ -41,11 +45,18 @@ if (app.Environment.IsDevelopment())
         {
             var context = services.GetRequiredService<AppDbContext>();
             await context.Database.MigrateAsync();
+
+            // Admin de desenvolvimento, lido dos user-secrets:
+            // dotnet user-secrets set "AdminUser:Email" "..." --project src/Course.Api (idem para AdminUser:Password)
+            var userManager = services.GetRequiredService<UserManager<User>>();
+            await AdminSeeder.SeedAsync(userManager,
+                builder.Configuration["AdminUser:Email"],
+                builder.Configuration["AdminUser:Password"]);
         }
         catch (Exception ex)
         {
             var logger = services.GetRequiredService<ILogger<Program>>();
-            logger.LogError(ex, "An error occurred during migration");
+            logger.LogError(ex, "An error occurred during migration or seeding");
         }
     }
 }
@@ -58,6 +69,11 @@ app.UseCors(opt => opt
 
 app.UseHttpsRedirection();
 
+// Depois do CORS e antes dos endpoints: primeiro descobre quem é (cookie), depois checa se pode.
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapEndpoints<AccountEndpoints>();
 app.MapEndpoints<CourseEndpoints>();
 
 app.Run();

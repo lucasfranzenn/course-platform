@@ -48,7 +48,7 @@ public sealed class CourseCommandHandler(IAppDbContext db) :
 
     // Retorna false quando o curso não existe (a API transforma em 404).
     // Exclusão em cascata: o banco apaga os módulos e as aulas do curso (ON DELETE CASCADE).
-    // A confirmação e a permissão do usuário ficam a cargo do client por enquanto.
+    // A permissão é garantida na API (policy Admin no endpoint); a confirmação fica no client.
     public async Task<bool> HandleAsync(DeleteCourseCommand command, CancellationToken ct = default)
     {
         var course = await db.Courses.FirstOrDefaultAsync(c => c.Id == command.Id, ct);
