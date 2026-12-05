@@ -1,4 +1,5 @@
 using Course.Api.Endpoints;
+using Course.Api.Middlewares;
 using Course.Application;
 using Course.Infrastructure;
 using Course.Infrastructure.Persistence;
@@ -8,7 +9,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddOpenApi();
-builder.Services.AddValidation();
+
+// JSON inválido no body vira BadHttpRequestException também em produção,
+// para o ExceptionHandlingMiddleware responder no mesmo formato.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
 builder.Services.AddCors();
 
@@ -23,6 +27,8 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 
 var app = builder.Build();
+
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

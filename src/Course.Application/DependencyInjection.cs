@@ -1,5 +1,6 @@
 using Course.Application.Abstractions;
 using Course.Application.Courses;
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Course.Application;
@@ -14,17 +15,25 @@ public static class DependencyInjection
         // Escrita: commands passam pelo mediator.
         services.AddScoped<IMediator, Mediator>();
 
-        // Registra cada handler deste projeto pela interface IRequestHandler<,> que ele implementa.
-        // Handler novo é registrado sozinho, sem precisar mexer aqui.
-        var handlers = typeof(DependencyInjection).Assembly.GetTypes()
-            .Where(type => type is { IsClass: true, IsAbstract: false })
-            .SelectMany(type => type.GetInterfaces()
-                .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IRequestHandler<,>))
-                .Select(i => (Service: i, Implementation: type)));
-
-        foreach (var (service, implementation) in handlers)
-            services.AddScoped(service, implementation);
+        // Handlers e validators novos são registrados sozinhos, sem precisar mexer aqui.
+        RegisterImplementationsOf(services, typeof(IRequestHandler<,>));
+        RegisterImplementationsOf(services, typeof(IValidator<>));
 
         return services;
+    }
+
+    // Registra cada classe deste projeto pela interface genérica que ela implementa.
+    // Ex.: CourseCommandHandler -> IRequestHandler<CreateCourseCommand, CourseResponse> (e as outras)
+    //      CreateCourseCommandValidator -> IValidator<CreateCourseCommand>
+    private static void RegisterImplementationsOf(IServiceCollection services, Type openGenericInterface)
+    {
+        var registrations = typeof(DependencyInjection).Assembly.GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false })
+            .SelectMany(type => type.GetInterfaces()
+                .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == openGenericInterface)
+                .Select(i => (Service: i, Implementation: type)));
+
+        foreach (var (service, implementation) in registrations)
+            services.AddScoped(service, implementation);
     }
 }

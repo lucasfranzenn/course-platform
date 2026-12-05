@@ -1,3 +1,5 @@
+using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Course.Application.Abstractions;
@@ -23,12 +25,32 @@ public interface IMediator
 
 public sealed class Mediator(IServiceProvider provider) : IMediator
 {
-    public Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request, CancellationToken ct = default)
+    public async Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request, CancellationToken ct = default)
     {
+        await ValidateAsync(request, ct);
+
         // Ex.: CreateCourseCommand -> IRequestHandler<CreateCourseCommand, CourseResponse>
         var handlerType = typeof(IRequestHandler<,>).MakeGenericType(request.GetType(), typeof(TResponse));
         dynamic handler = provider.GetRequiredService(handlerType);
 
-        return handler.HandleAsync((dynamic)request, ct);
+        return await handler.HandleAsync((dynamic)request, ct);
+    }
+
+    // Roda todos os IValidator<TRequest> registrados para o request.
+    // Se algum falhar, lança ValidationException e o handler não é chamado.
+    private async Task ValidateAsync(object request, CancellationToken ct)
+    {
+        var validatorType = typeof(IValidator<>).MakeGenericType(request.GetType());
+        var validators = provider.GetServices(validatorType).Cast<IValidator>();
+
+        var failures = new List<ValidationFailure>();
+        foreach (var validator in validators)
+        {
+            var result = await validator.ValidateAsync(new ValidationContext<object>(request), ct);
+            failures.AddRange(result.Errors);
+        }
+
+        if (failures.Count > 0)
+            throw new ValidationException(failures);
     }
 }
