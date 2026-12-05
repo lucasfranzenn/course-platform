@@ -6,6 +6,9 @@ import { config } from './config'
 const agent = axios.create({
   baseURL: config.apiUrl,
   headers: { 'Content-Type': 'application/json' },
+  // Manda o cookie de login junto. Pelo proxy (mesma origem) ele já iria sozinho;
+  // isto garante o mesmo comportamento se a API ficar em outro domínio em produção.
+  withCredentials: true,
 })
 
 export default agent

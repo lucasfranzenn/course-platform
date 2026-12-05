@@ -1,13 +1,96 @@
-import { Container, Typography } from '@mui/material'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Alert, Box, Button, Checkbox, Container, FormControlLabel, Link, Stack, TextField, Typography } from '@mui/material'
+import { Controller, useForm } from 'react-hook-form'
+import { Navigate, Link as RouterLink, useNavigate } from 'react-router'
+import { useCurrentUser, useLogin } from '../features/account/useAccount'
+import { muiField } from '../lib/forms'
+import { getProblem } from '../lib/problemDetails'
+import { loginSchema, type LoginSchema } from '../schemas/accountSchemas'
 
-// Placeholder: o login (Identity/cookies) ainda não existe na API.
+// A API diferencia os casos pelo status (AccountEndpoints.LoginFailed); a mensagem em português é nossa.
+function loginErrorMessage(error: unknown) {
+  switch (getProblem(error)?.status) {
+    case 401: return 'E-mail ou senha inválidos.'
+    case 429: return 'Muitas tentativas erradas. Tente de novo em alguns minutos.'
+    case 403: return 'Esta conta ainda não pode entrar.'
+    default: return 'Não foi possível entrar agora. Tente novamente.'
+  }
+}
+
 export default function LoginPage() {
+  const navigate = useNavigate()
+  const { data: currentUser } = useCurrentUser()
+  const login = useLogin()
+
+  const { register, control, handleSubmit, formState: { errors } } = useForm<LoginSchema>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '', rememberMe: false },
+  })
+
+  // Já logado não tem o que fazer aqui.
+  if (currentUser) return <Navigate to="/courses" replace />
+
+  const onSubmit = (data: LoginSchema) =>
+    login.mutate(data, { onSuccess: () => navigate('/courses') })
+
   return (
-    <Container maxWidth="sm" sx={{ py: 10 }}>
-      <Typography variant="h3" component="h1">Entrar</Typography>
-      <Typography color="text.secondary" sx={{ mt: 2 }}>
-        O login ainda está sendo construído.
-      </Typography>
+    <Container maxWidth="xs" sx={{ py: 10 }}>
+      <Stack spacing={3} component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
+        <Box>
+          <Typography variant="h3" component="h1">Entrar</Typography>
+          <Typography color="text.secondary" sx={{ mt: 1 }}>
+            Acesse seus cursos.
+          </Typography>
+        </Box>
+
+        {login.isError && <Alert severity="error">{loginErrorMessage(login.error)}</Alert>}
+
+        <TextField
+          label="E-mail"
+          type="email"
+          autoComplete="email"
+          autoFocus
+          {...muiField(register('email'))}
+          error={!!errors.email}
+          helperText={errors.email?.message}
+        />
+        <TextField
+          label="Senha"
+          type="password"
+          autoComplete="current-password"
+          {...muiField(register('password'))}
+          error={!!errors.password}
+          helperText={errors.password?.message}
+        />
+        {/* Checkbox do MUI não tem inputRef: o register não consegue ler o valor dele e mandava "on"
+            em vez de true, o zod recusava e o envio parava em silêncio. O Controller trabalha com o boolean direto. */}
+        <Controller
+          name="rememberMe"
+          control={control}
+          render={({ field }) => (
+            <FormControlLabel
+              label="Manter conectado"
+              control={
+                <Checkbox
+                  name={field.name}
+                  checked={field.value}
+                  onChange={(_, checked) => field.onChange(checked)}
+                  onBlur={field.onBlur}
+                />
+              }
+            />
+          )}
+        />
+
+        <Button type="submit" variant="contained" size="large" loading={login.isPending}>
+          Entrar
+        </Button>
+
+        <Typography color="text.secondary" sx={{ textAlign: 'center' }}>
+          Ainda não tem conta?{' '}
+          <Link component={RouterLink} to="/register">Criar conta</Link>
+        </Typography>
+      </Stack>
     </Container>
   )
 }
