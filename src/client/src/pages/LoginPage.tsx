@@ -27,11 +27,11 @@ export default function LoginPage() {
     defaultValues: { email: '', password: '', rememberMe: false },
   })
 
-  // Já logado não tem o que fazer aqui.
-  if (currentUser) return <Navigate to="/courses" replace />
+  // Já logado não tem o que fazer aqui. O perfil é a página principal de quem está logado.
+  if (currentUser) return <Navigate to="/profile" replace />
 
   const onSubmit = (data: LoginSchema) =>
-    login.mutate(data, { onSuccess: () => navigate('/courses') })
+    login.mutate(data, { onSuccess: () => navigate('/profile') })
 
   return (
     <Container maxWidth="xs" sx={{ py: 10 }}>
