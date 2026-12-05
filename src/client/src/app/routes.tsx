@@ -1,0 +1,19 @@
+import { createBrowserRouter } from 'react-router'
+import App from './App'
+import CoursesPage from '../pages/CoursesPage'
+import HomePage from '../pages/HomePage'
+import LoginPage from '../pages/LoginPage'
+import NotFoundPage from '../pages/NotFoundPage'
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <App />,
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: 'courses', element: <CoursesPage /> },
+      { path: 'login', element: <LoginPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+])
