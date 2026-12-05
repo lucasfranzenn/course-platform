@@ -81,13 +81,31 @@ public sealed class AccountEndpoints(IHttpContextAccessor httpContextAccessor)
         return TypedResults.Ok(user.ToResponse(roles));
     }
 
-    // Decide a resposta quando o login não deu certo.
-    // Casos possíveis do SignInResult: IsLockedOut (errou demais), IsNotAllowed (ex.: e-mail não confirmado,
-    // se um dia for exigido), RequiresTwoFactor (não usamos) ou simplesmente falha (usuário não existe / senha errada).
+    // Decide a resposta quando o login não deu certo. Cada caso tem um status próprio,
+    // assim o client escolhe a mensagem (em português) sem depender do texto da API.
     private static ProblemHttpResult LoginFailed(SignInResult result)
     {
-        // TODO(Lucas): devolver TypedResults.Problem(statusCode: ..., title: ..., detail: ...) para cada caso.
-        throw new NotImplementedException();
+        // Bloqueio só acontece em conta que existe, então isso confirma o e-mail depois de 5 erros.
+        // Aceitamos: quem errou a própria senha precisa saber por que não consegue entrar.
+        if (result.IsLockedOut)
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status429TooManyRequests,
+                title: "Account locked",
+                detail: "Too many failed login attempts. Try again in a few minutes.");
+
+        // Hoje nunca acontece; vale quando exigirmos e-mail confirmado (SignIn.RequireConfirmedEmail).
+        if (result.IsNotAllowed)
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status403Forbidden,
+                title: "Login not allowed",
+                detail: "This account is not allowed to log in yet.");
+
+        // Usuário inexistente e senha errada caem aqui com a MESMA resposta:
+        // não dá para descobrir quais e-mails têm conta.
+        return TypedResults.Problem(
+            statusCode: StatusCodes.Status401Unauthorized,
+            title: "Invalid credentials",
+            detail: "Invalid email or password.");
     }
 
     // Campos obrigatórios: JSON sem o campo chega aqui como null, apesar do tipo ser string.

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { AppBar, Box, Button, Container, IconButton, Menu, MenuItem, Toolbar, Typography } from '@mui/material'
 import { Link } from 'react-router'
+import { useCurrentUser } from '../../features/account/useAccount'
 import { config } from '../../lib/config'
+import UserMenu from './UserMenu'
 
 // Cada item aponta para o id de uma seção da home.
 // "/#id" (e não só "#id") faz o link funcionar também fora da home: volta para "/" e rola até a seção.
@@ -16,6 +18,7 @@ const navItems = [
 export default function Navbar() {
   // Âncora do menu mobile: null = fechado
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
+  const { data: currentUser, isPending } = useCurrentUser()
 
   return (
     <AppBar position="sticky">
@@ -45,9 +48,14 @@ export default function Navbar() {
           {/* Empurra o login para o canto direito */}
           <Box sx={{ flexGrow: 1 }} />
 
-          <Button component={Link} to="/login" variant="outlined" color="inherit">
-            Entrar
-          </Button>
+          {/* Enquanto o /me não responde, não mostra nada: evita piscar "Entrar" para quem já está logado */}
+          {!isPending && (currentUser ? (
+            <UserMenu user={currentUser} />
+          ) : (
+            <Button component={Link} to="/login" variant="outlined" color="inherit">
+              Entrar
+            </Button>
+          ))}
 
           {/* Mobile: os links não cabem na barra, vão para um menu */}
           <IconButton
