@@ -9,6 +9,11 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   return {
+    build: {
+      outDir: '../Course.Api/wwwroot',
+      chunkSizeWarningLimit: 1500,
+      emptyOutDir: true
+    },
     server: {
       port: 3000,
       // Em dev, o React chama "/api/..." e o Vite repassa para a API .NET.
