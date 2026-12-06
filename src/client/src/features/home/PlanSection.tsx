@@ -56,8 +56,8 @@ export default function PlanSection() {
               ))}
             </Stack>
 
-            {/* Fluxo: criar conta / entrar -> checkout do Stripe. Por enquanto só leva ao login. */}
-            <Button component={Link} to="/login" variant="contained" size="large" fullWidth sx={{ mt: 4 }}>
+            {/* /checkout: cria a conta ou entra e, na mesma página, paga. */}
+            <Button component={Link} to="/checkout" variant="contained" size="large" fullWidth sx={{ mt: 4 }}>
               Assinar
             </Button>
           </CardContent>

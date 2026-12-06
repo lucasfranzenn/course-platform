@@ -18,10 +18,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     private const string AdminRoleConcurrencyStamp = "b8e4d2a9-1c3f-4a6e-8d70-2f9c5e1b4a63";
     private const string OwnerRoleId = "a983cb58-c2d0-4e06-bdfa-6a6eac41ac0c";
     private const string OwnerRoleConcurrencyStamp = "be7796d5-bd71-481c-b84e-5179bfd0314f";
+    private const string StudentRoleId = "acc59832-e57c-4b98-b8a0-3b1786b99937";
+    private const string StudentRoleConcurrencyStamp = "d9494a10-0b0b-42ce-bf42-aebbb00185f8";
 
     public DbSet<CourseEntity> Courses => Set<CourseEntity>();
     public DbSet<Module> Modules => Set<Module>();
     public DbSet<Lesson> Lessons => Set<Lesson>();
+    public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<ProcessedPaymentEvent> ProcessedPaymentEvents => Set<ProcessedPaymentEvent>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -31,6 +35,34 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         builder.Entity<User>()
             .Property(u => u.DisplayName)
             .HasMaxLength(100);
+
+        builder.Entity<Subscription>(subscription =>
+        {
+            subscription.Property(s => s.StripeCustomerId).HasMaxLength(255);
+            subscription.Property(s => s.StripeSubscriptionId).HasMaxLength(255);
+
+            // Único: dois eventos da mesma assinatura chegando juntos não criam duas linhas
+            // (o segundo falha, vira 500, e o Stripe reenvia; na volta ele só atualiza).
+            subscription.HasIndex(s => s.StripeSubscriptionId).IsUnique();
+
+            // Enum gravado como texto ("Active", "PastDue"): legível no banco
+            // e não quebra os dados se a ordem do enum mudar.
+            subscription.Property(s => s.Status).HasConversion<string>().HasMaxLength(32);
+
+            // Apagar o usuário apaga as assinaturas dele (no nosso banco; no Stripe continuam).
+            subscription.HasOne(s => s.User)
+                .WithMany()
+                .HasForeignKey(s => s.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ProcessedPaymentEvent>(processedEvent =>
+        {
+            // A chave é o próprio id do evento: gravar o mesmo evento duas vezes falha no banco.
+            processedEvent.HasKey(e => e.EventId);
+            processedEvent.Property(e => e.EventId).HasMaxLength(255);
+            processedEvent.Property(e => e.Type).HasMaxLength(100);
+        });
 
         // As roles entram pela migration, então existem em qualquer ambiente (dev e produção).
         builder.Entity<IdentityRole>().HasData(
@@ -47,6 +79,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 Name = RoleNames.Owner,
                 NormalizedName = RoleNames.Owner.ToUpperInvariant(),
                 ConcurrencyStamp = OwnerRoleConcurrencyStamp
+            },
+            new IdentityRole
+            {
+                Id = StudentRoleId,
+                Name = RoleNames.Student,
+                NormalizedName = RoleNames.Student.ToUpperInvariant(),
+                ConcurrencyStamp = StudentRoleConcurrencyStamp
             });
     }
 }

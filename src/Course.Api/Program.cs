@@ -4,6 +4,7 @@ using Course.Api.Middlewares;
 using Course.Application;
 using Course.Domain.Entities;
 using Course.Infrastructure;
+using Course.Infrastructure.Payments;
 using Course.Infrastructure.Persistence;
 using Course.Infrastructure.Photos;
 using Microsoft.AspNetCore.Identity;
@@ -32,6 +33,17 @@ builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddIdentityWithCookies();
 
 builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection("CloudinarySettings"));
+
+// ValidateOnStart: configuração errada derruba a API ao subir, e não só na hora que alguém tenta pagar.
+builder.Services.AddOptions<StripeSettings>()
+    .Bind(builder.Configuration.GetSection("StripeSettings"))
+    .Validate(s => s.SecretKey is { } key && key.StartsWith("sk_"),
+        "StripeSettings:SecretKey precisa ser a chave secreta (sk_test_... ou sk_live_...).")
+    .Validate(s => s.PriceId is { } id && id.StartsWith("price_"),
+        "StripeSettings:PriceId precisa ser o id do PREÇO (price_...), não do produto (prod_...).")
+    .Validate(s => s.WebhookSecret is { } secret && secret.StartsWith("whsec_"),
+        "StripeSettings:WebhookSecret precisa ser o segredo do webhook (whsec_...). Em dev: rode o stripe listen e copie o que ele mostrar.")
+    .ValidateOnStart();
 
 var app = builder.Build();
 
@@ -77,5 +89,6 @@ app.UseAuthorization();
 app.MapEndpoints<AccountEndpoints>();
 app.MapEndpoints<CourseEndpoints>();
 app.MapEndpoints<AdminEndpoints>();
+app.MapEndpoints<PaymentEndpoints>();
 
 app.Run();

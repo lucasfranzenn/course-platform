@@ -11,6 +11,8 @@ public interface IAppDbContext
     DbSet<CourseEntity> Courses { get; }
     DbSet<Module> Modules { get; }
     DbSet<Lesson> Lessons { get; }
+    DbSet<Subscription> Subscriptions { get; }
+    DbSet<ProcessedPaymentEvent> ProcessedPaymentEvents { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -1,9 +1,10 @@
 import { Box, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material'
 import { Navigate } from 'react-router'
-import { isAdmin } from '../features/account/roles'
+import { isAdmin, isStudent } from '../features/account/roles'
 import { useCurrentUser } from '../features/account/useAccount'
+import SubscriptionCard from '../features/payments/SubscriptionCard'
 
-// Versão inicial: só mostra os dados da conta. Editar perfil e assinatura vêm depois.
+// Dados da conta e estado da assinatura. Editar perfil vem depois.
 export default function ProfilePage() {
   const { data: user, isPending } = useCurrentUser()
 
@@ -20,7 +21,8 @@ export default function ProfilePage() {
   const details = [
     { label: 'Nome', value: user.displayName },
     { label: 'E-mail', value: user.email },
-    { label: 'Tipo de conta', value: isAdmin(user) ? 'Administrador' : 'Aluno' },
+    // Sem assinatura ativa não é Aluno: é só "Usuário" (vê o catálogo, mas não abre os cursos).
+    { label: 'Tipo de conta', value: isAdmin(user) ? 'Administrador' : isStudent(user) ? 'Aluno' : 'Usuário' },
   ]
 
   return (
@@ -38,6 +40,8 @@ export default function ProfilePage() {
             ))}
           </Stack>
         </Paper>
+
+        <SubscriptionCard userId={user.id} />
       </Stack>
     </Container>
   )

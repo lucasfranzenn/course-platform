@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import App from './App'
+import CheckoutPage from '../pages/CheckoutPage'
 import CoursesPage from '../pages/CoursesPage'
 import HomePage from '../pages/HomePage'
 import LoginPage from '../pages/LoginPage'
@@ -18,6 +19,7 @@ export const router = createBrowserRouter([
       { path: 'courses', element: <CoursesPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
+      { path: 'checkout', element: <CheckoutPage /> },
       { path: 'profile', element: <ProfilePage /> },
       { path: 'admin/courses', element: <ManageCoursesPage /> },
       { path: 'admin/admins', element: <ManageAdminsPage /> },

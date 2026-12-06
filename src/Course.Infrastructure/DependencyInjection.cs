@@ -1,4 +1,5 @@
 using Course.Application.Abstractions;
+using Course.Infrastructure.Payments;
 using Course.Infrastructure.Persistence;
 using Course.Infrastructure.Photos;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,10 @@ public static class DependencyInjection
         // Singleton: o cliente do Cloudinary não guarda estado por request e pode ser reaproveitado.
         // As credenciais vêm de CloudinarySettings (configurado no Program.cs).
         services.AddSingleton<IPhotoService, PhotoService>();
+
+        // Singleton pelo mesmo motivo: o StripeClient é thread-safe e reaproveita as conexões HTTP.
+        // As configurações vêm de StripeSettings (configurado e validado no Program.cs).
+        services.AddSingleton<IPaymentGateway, StripePaymentGateway>();
 
         return services;
     }
