@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Box, Button, CircularProgress, Container, Paper, Stack, Step, StepLabel, Stepper, Tab, Tabs, Typography } from '@mui/material'
-import { useNavigate } from 'react-router'
+import { Link as RouterLink, useNavigate } from 'react-router'
 import LoginForm from '../features/account/LoginForm'
 import RegisterForm from '../features/account/RegisterForm'
+import { isStudent } from '../features/account/roles'
 import { accountKeys, useCurrentUser, useLogout } from '../features/account/useAccount'
 import SubscriptionCheckout from '../features/payments/SubscriptionCheckout'
 
@@ -53,8 +54,19 @@ export default function CheckoutPage() {
             </Button>
           </Typography>
 
-          {/* key: se trocar de usuário, o formulário do Stripe é montado do zero com uma sessão nova. */}
-          <SubscriptionCheckout key={currentUser.id} onComplete={handleCheckoutComplete} />
+          {/* Quem já é aluno não paga de novo (a API também barra, com 409). */}
+          {isStudent(currentUser) ? (
+            <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}>
+              <Typography variant="h5" component="p">Você já é aluno.</Typography>
+              <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>
+                Sua assinatura está ativa e todos os cursos estão liberados.
+              </Typography>
+              <Button component={RouterLink} to="/courses" variant="contained">Ver cursos</Button>
+            </Paper>
+          ) : (
+            // key: se trocar de usuário, o formulário do Stripe é montado do zero com uma sessão nova.
+            <SubscriptionCheckout key={currentUser.id} onComplete={handleCheckoutComplete} />
+          )}
         </Stack>
       ) : (
         <Paper variant="outlined" sx={{ maxWidth: 444, mx: 'auto', p: 4 }}>

@@ -1,5 +1,6 @@
 using Course.Application.Abstractions;
 using Course.Application.Payments;
+using Course.Domain.Enums;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Stripe;
@@ -23,7 +24,8 @@ public sealed class StripePaymentGateway : IPaymentGateway
         _client = new StripeClient(_settings.SecretKey);
     }
 
-    public async Task<string> CreateCheckoutSessionAsync(string userId, string? email, CancellationToken ct = default)
+    public async Task<string> CreateCheckoutSessionAsync(
+        string userId, string? email, string? customerId, CancellationToken ct = default)
     {
         var options = new SessionCreateOptions
         {
@@ -40,9 +42,11 @@ public sealed class StripePaymentGateway : IPaymentGateway
             // ficam desativados (cartão funciona normalmente).
             RedirectOnCompletion = "never",
 
-            // Já preenche o e-mail no formulário.
-            // Sem passar Customer, o Stripe cria um cliente novo; o id dele chega no webhook.
-            CustomerEmail = email,
+            // Quem já assinou antes reaproveita o cliente (o Stripe já sabe o e-mail dele).
+            // Quem nunca assinou: só preenche o e-mail e o Stripe cria um cliente novo.
+            // O Stripe não aceita os dois juntos.
+            Customer = customerId,
+            CustomerEmail = customerId is null ? email : null,
 
             // Liga a sessão e a assinatura ao NOSSO usuário. É assim que o webhook sabe de quem é o pagamento.
             // ClientReferenceId vem no evento checkout.session.completed;
@@ -79,17 +83,51 @@ public sealed class StripePaymentGateway : IPaymentGateway
             return null;
         }
 
-        return stripeEvent.Type switch
+        // Todos os eventos que mexem numa assinatura viram o mesmo SubscriptionChangedEvent:
+        // o handler não usa o conteúdo, só o id, e busca o estado atual.
+        return stripeEvent.Data.Object switch
         {
-            EventTypes.CheckoutSessionCompleted when stripeEvent.Data.Object is Session session =>
-                new CheckoutCompletedEvent(
-                    stripeEvent.Id,
-                    session.ClientReferenceId,
-                    session.CustomerId,
-                    session.SubscriptionId,
-                    IsPaid: session.PaymentStatus == "paid"),
+            // Checkout concluído: a assinatura acabou de ser criada (e o 1º pagamento, confirmado ou não).
+            Session { SubscriptionId: { } subscriptionId } when stripeEvent.Type == EventTypes.CheckoutSessionCompleted =>
+                new SubscriptionChangedEvent(stripeEvent.Id, stripeEvent.Type, subscriptionId),
+
+            // Criada, renovada, falhou a cobrança, marcada para cancelar, cancelada...
+            Stripe.Subscription subscription when stripeEvent.Type is EventTypes.CustomerSubscriptionCreated
+                or EventTypes.CustomerSubscriptionUpdated
+                or EventTypes.CustomerSubscriptionDeleted =>
+                new SubscriptionChangedEvent(stripeEvent.Id, stripeEvent.Type, subscription.Id),
 
             _ => new IgnoredPaymentEvent(stripeEvent.Id, stripeEvent.Type)
         };
     }
+
+    public async Task<SubscriptionSnapshot> GetSubscriptionAsync(string subscriptionId, CancellationToken ct = default)
+    {
+        var subscription = await new SubscriptionService(_client).GetAsync(subscriptionId, cancellationToken: ct);
+
+        // Nas versões novas da API o fim do período fica em cada item (cada preço pode ter um ciclo próprio).
+        // Plano único: só tem um item.
+        var currentPeriodEnd = subscription.Items?.Data.FirstOrDefault()?.CurrentPeriodEnd;
+
+        return new SubscriptionSnapshot(
+            subscription.Id,
+            subscription.CustomerId,
+            subscription.Metadata?.GetValueOrDefault("userId"),
+            MapStatus(subscription.Status),
+            currentPeriodEnd);
+    }
+
+    // Texto do Stripe -> nosso enum. Status novo que ainda não conhecemos vira Unknown.
+    private static SubscriptionStatus MapStatus(string status) => status switch
+    {
+        "incomplete" => SubscriptionStatus.Incomplete,
+        "incomplete_expired" => SubscriptionStatus.IncompleteExpired,
+        "trialing" => SubscriptionStatus.Trialing,
+        "active" => SubscriptionStatus.Active,
+        "past_due" => SubscriptionStatus.PastDue,
+        "unpaid" => SubscriptionStatus.Unpaid,
+        "paused" => SubscriptionStatus.Paused,
+        "canceled" => SubscriptionStatus.Canceled,
+        _ => SubscriptionStatus.Unknown
+    };
 }

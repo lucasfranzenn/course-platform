@@ -24,6 +24,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<CourseEntity> Courses => Set<CourseEntity>();
     public DbSet<Module> Modules => Set<Module>();
     public DbSet<Lesson> Lessons => Set<Lesson>();
+    public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<ProcessedPaymentEvent> ProcessedPaymentEvents => Set<ProcessedPaymentEvent>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -33,6 +35,34 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         builder.Entity<User>()
             .Property(u => u.DisplayName)
             .HasMaxLength(100);
+
+        builder.Entity<Subscription>(subscription =>
+        {
+            subscription.Property(s => s.StripeCustomerId).HasMaxLength(255);
+            subscription.Property(s => s.StripeSubscriptionId).HasMaxLength(255);
+
+            // Único: dois eventos da mesma assinatura chegando juntos não criam duas linhas
+            // (o segundo falha, vira 500, e o Stripe reenvia; na volta ele só atualiza).
+            subscription.HasIndex(s => s.StripeSubscriptionId).IsUnique();
+
+            // Enum gravado como texto ("Active", "PastDue"): legível no banco
+            // e não quebra os dados se a ordem do enum mudar.
+            subscription.Property(s => s.Status).HasConversion<string>().HasMaxLength(32);
+
+            // Apagar o usuário apaga as assinaturas dele (no nosso banco; no Stripe continuam).
+            subscription.HasOne(s => s.User)
+                .WithMany()
+                .HasForeignKey(s => s.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ProcessedPaymentEvent>(processedEvent =>
+        {
+            // A chave é o próprio id do evento: gravar o mesmo evento duas vezes falha no banco.
+            processedEvent.HasKey(e => e.EventId);
+            processedEvent.Property(e => e.EventId).HasMaxLength(255);
+            processedEvent.Property(e => e.Type).HasMaxLength(100);
+        });
 
         // As roles entram pela migration, então existem em qualquer ambiente (dev e produção).
         builder.Entity<IdentityRole>().HasData(

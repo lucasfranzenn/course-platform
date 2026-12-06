@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206203917_AddStudentRole";
+    public override string LastMigrationId => "20261206205846_AddSubscriptions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -142,6 +142,86 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_modules_course_id");
 
                 b.ToTable("modules");
+            });
+
+        modelBuilder.Entity("Course.Domain.Entities.ProcessedPaymentEvent", b =>
+            {
+                b.Property<string>("EventId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("event_id");
+
+                b.Property<DateTime>("ProcessedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("processed_at");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("type");
+
+                b.HasKey("EventId")
+                    .HasName("pk_processed_payment_events");
+
+                b.ToTable("processed_payment_events");
+            });
+
+        modelBuilder.Entity("Course.Domain.Entities.Subscription", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTime?>("CurrentPeriodEnd")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("current_period_end");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("status");
+
+                b.Property<string>("StripeCustomerId")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("stripe_customer_id");
+
+                b.Property<string>("StripeSubscriptionId")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("stripe_subscription_id");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_subscriptions");
+
+                b.HasIndex("StripeSubscriptionId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_subscriptions_stripe_subscription_id");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_subscriptions_user_id");
+
+                b.ToTable("subscriptions");
             });
 
         modelBuilder.Entity("Course.Domain.Entities.User", b =>
@@ -443,6 +523,18 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_modules_courses_course_id");
 
                 b.Navigation("Course");
+            });
+
+        modelBuilder.Entity("Course.Domain.Entities.Subscription", b =>
+            {
+                b.HasOne("Course.Domain.Entities.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_subscriptions_users_user_id");
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

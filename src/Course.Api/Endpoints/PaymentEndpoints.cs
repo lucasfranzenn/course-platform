@@ -25,7 +25,7 @@ public sealed class PaymentEndpoints(IHttpContextAccessor httpContextAccessor)
         group.MapPost("/webhook", HandleWebhook).AllowAnonymous();
     }
 
-    private async Task<Results<Ok<CheckoutResponse>, UnauthorizedHttpResult>> StartCheckout(
+    private async Task<Results<Ok<CheckoutResponse>, UnauthorizedHttpResult, ProblemHttpResult>> StartCheckout(
         ClaimsPrincipal principal, UserManager<User> userManager, CancellationToken ct)
     {
         // Mesmo cuidado do /me: o cookie pode ser de um usuário que já foi apagado.
@@ -34,6 +34,14 @@ public sealed class PaymentEndpoints(IHttpContextAccessor httpContextAccessor)
             return TypedResults.Unauthorized();
 
         var response = await Mediator.SendAsync(new StartCheckoutCommand(user.Id, user.Email), ct);
+
+        // 409 Conflict: o pedido é válido, mas o estado atual (já ser aluno) não permite.
+        if (response is null)
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Already subscribed",
+                detail: "The user already has an active subscription.");
+
         return TypedResults.Ok(response);
     }
 
