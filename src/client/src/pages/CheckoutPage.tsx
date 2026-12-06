@@ -7,6 +7,7 @@ import RegisterForm from '../features/account/RegisterForm'
 import { isStudent } from '../features/account/roles'
 import { accountKeys, useCurrentUser, useLogout } from '../features/account/useAccount'
 import SubscriptionCheckout from '../features/payments/SubscriptionCheckout'
+import { paymentKeys } from '../features/payments/useSubscription'
 
 type AccountTab = 'register' | 'login'
 
@@ -26,6 +27,8 @@ export default function CheckoutPage() {
   // Aqui só invalidamos o /me, para o client buscar as roles de novo, e seguimos para /courses.
   const handleCheckoutComplete = () => {
     void queryClient.invalidateQueries({ queryKey: accountKeys.currentUser })
+    // A assinatura no perfil também mudou: busca de novo quando a página for aberta.
+    void queryClient.invalidateQueries({ queryKey: paymentKeys.allSubscriptions })
     navigate('/courses')
   }
 

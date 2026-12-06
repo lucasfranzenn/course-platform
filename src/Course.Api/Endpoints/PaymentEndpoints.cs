@@ -20,6 +20,9 @@ public sealed class PaymentEndpoints(IHttpContextAccessor httpContextAccessor)
         // Sem body: quem paga é sempre o usuário do cookie.
         group.MapPost("/checkout", StartCheckout);
 
+        // Estado da assinatura do usuário do cookie (status e próxima cobrança), para o perfil.
+        group.MapGet("/subscription", GetSubscription);
+
         // Quem chama é o Stripe, não o navegador: não tem cookie, por isso AllowAnonymous.
         // A segurança aqui é a assinatura no header Stripe-Signature (conferida no gateway).
         group.MapPost("/webhook", HandleWebhook).AllowAnonymous();
@@ -43,6 +46,19 @@ public sealed class PaymentEndpoints(IHttpContextAccessor httpContextAccessor)
                 detail: "The user already has an active subscription.");
 
         return TypedResults.Ok(response);
+    }
+
+    // 200: a assinatura atual. 404: o usuário nunca assinou (para o client, "sem assinatura", não erro).
+    // Lê do NOSSO banco, que o webhook mantém em dia: não chama o Stripe a cada vez que alguém abre o perfil.
+    private async Task<Results<Ok<SubscriptionResponse>, NotFound, UnauthorizedHttpResult>> GetSubscription(
+        ClaimsPrincipal principal, UserManager<User> userManager, PaymentQueries queries, CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(principal);
+        if (user is null)
+            return TypedResults.Unauthorized();
+
+        var subscription = await queries.GetCurrentSubscriptionAsync(user.Id, ct);
+        return subscription is null ? TypedResults.NotFound() : TypedResults.Ok(subscription);
     }
 
     // 200: recebido (o Stripe para de reenviar). 400: assinatura inválida.

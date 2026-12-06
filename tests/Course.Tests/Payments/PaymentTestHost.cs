@@ -70,6 +70,14 @@ public sealed class PaymentTestHost : IDisposable
         return await CreateHandler(scope).HandleAsync(new StartCheckoutCommand(user.Id, user.Email));
     }
 
+    // Mesma consulta do GET /api/payments/subscription.
+    public async Task<SubscriptionResponse?> GetCurrentSubscriptionAsync(User user)
+    {
+        using var scope = _provider.CreateScope();
+        var queries = new PaymentQueries(scope.ServiceProvider.GetRequiredService<IAppDbContext>());
+        return await queries.GetCurrentSubscriptionAsync(user.Id);
+    }
+
     // As leituras abaixo usam um escopo novo: conferem o que foi GRAVADO no banco, não o que ficou em memória.
     public async Task<List<Subscription>> GetSubscriptionsAsync()
     {
