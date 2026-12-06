@@ -4,4 +4,7 @@ namespace Course.Domain.Constants;
 public static class Roles
 {
     public const string Admin = "Admin";
+
+    // Admin original (criado pelo AdminSeeder). Só ele concede e tira a role Admin dos outros.
+    public const string Owner = "Owner";
 }

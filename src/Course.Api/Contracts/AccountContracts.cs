@@ -13,6 +13,9 @@ public sealed record RegisterRequest(string Email, string Password, string Displ
     };
 }
 
+// Promove um usuário já cadastrado a admin (POST /api/admins).
+public sealed record AddAdminRequest(string Email);
+
 public sealed record LoginRequest(string Email, string Password, bool RememberMe = false);
 
 // O que o client sabe sobre o usuário logado. Nunca expõe hash de senha, security stamp etc.
