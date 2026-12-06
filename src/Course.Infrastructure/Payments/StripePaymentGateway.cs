@@ -104,7 +104,37 @@ public sealed class StripePaymentGateway : IPaymentGateway
     public async Task<SubscriptionSnapshot> GetSubscriptionAsync(string subscriptionId, CancellationToken ct = default)
     {
         var subscription = await new SubscriptionService(_client).GetAsync(subscriptionId, cancellationToken: ct);
+        return ToSnapshot(subscription);
+    }
 
+    public async Task<SubscriptionSnapshot> SetCancelAtPeriodEndAsync(
+        string subscriptionId, bool cancelAtPeriodEnd, CancellationToken ct = default)
+    {
+        var options = new SubscriptionUpdateOptions { CancelAtPeriodEnd = cancelAtPeriodEnd };
+
+        // O Stripe devolve a assinatura já atualizada: não precisa de um GetAsync depois.
+        // Ele também manda um customer.subscription.updated pelo webhook, que vai gravar o mesmo estado.
+        var subscription = await new SubscriptionService(_client).UpdateAsync(subscriptionId, options, cancellationToken: ct);
+        return ToSnapshot(subscription);
+    }
+
+    public async Task<SubscriptionSnapshot> CancelSubscriptionAsync(string subscriptionId, CancellationToken ct = default)
+    {
+        var options = new SubscriptionCancelOptions
+        {
+            // Explícito, mesmo sendo o padrão: não gera fatura final nem crédito proporcional
+            // pelos dias que sobraram (cancelar não devolve dinheiro).
+            InvoiceNow = false,
+            Prorate = false
+        };
+
+        // Vira "canceled" na hora. O webhook recebe um customer.subscription.deleted em seguida.
+        var subscription = await new SubscriptionService(_client).CancelAsync(subscriptionId, options, cancellationToken: ct);
+        return ToSnapshot(subscription);
+    }
+
+    private static SubscriptionSnapshot ToSnapshot(Stripe.Subscription subscription)
+    {
         // Nas versões novas da API o fim do período fica em cada item (cada preço pode ter um ciclo próprio).
         // Plano único: só tem um item.
         var currentPeriodEnd = subscription.Items?.Data.FirstOrDefault()?.CurrentPeriodEnd;
@@ -114,7 +144,8 @@ public sealed class StripePaymentGateway : IPaymentGateway
             subscription.CustomerId,
             subscription.Metadata?.GetValueOrDefault("userId"),
             MapStatus(subscription.Status),
-            currentPeriodEnd);
+            currentPeriodEnd,
+            subscription.CancelAtPeriodEnd);
     }
 
     // Texto do Stripe -> nosso enum. Status novo que ainda não conhecemos vira Unknown.

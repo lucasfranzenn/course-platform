@@ -17,5 +17,11 @@ public sealed record IgnoredPaymentEvent(string EventId, string Type) : PaymentE
 
 // Estado atual de uma assinatura, lido direto do provedor.
 // UserId: o metadata "userId" que mandamos no Checkout (null se a assinatura não foi criada pela plataforma).
+// CancelAtPeriodEnd: true quando o aluno pausou (não renova, mas o acesso vai até o CurrentPeriodEnd).
 public sealed record SubscriptionSnapshot(
-    string SubscriptionId, string CustomerId, string? UserId, SubscriptionStatus Status, DateTime? CurrentPeriodEnd);
+    string SubscriptionId,
+    string CustomerId,
+    string? UserId,
+    SubscriptionStatus Status,
+    DateTime? CurrentPeriodEnd,
+    bool CancelAtPeriodEnd);

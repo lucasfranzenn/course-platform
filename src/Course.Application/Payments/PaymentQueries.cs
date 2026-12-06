@@ -23,7 +23,8 @@ public sealed class PaymentQueries(IAppDbContext db)
     // A da tela é a mais recente pela CRIAÇÃO. UpdatedAt não serve: um evento antigo chegando atrasado
     // atualiza uma assinatura velha e ela passaria na frente da atual.
     // Id desempata (duas criadas no mesmo instante): a resposta é sempre a mesma. Lista vazia -> null.
-    private static Subscription? PickCurrent(IReadOnlyList<Subscription> subscriptions) =>
+    // internal: os commands de pausar/renovar/cancelar agem sobre esta MESMA assinatura (a que o perfil mostra).
+    internal static Subscription? PickCurrent(IReadOnlyList<Subscription> subscriptions) =>
         subscriptions
             .OrderByDescending(s => s.CreatedAt)
             .ThenByDescending(s => s.Id)

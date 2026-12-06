@@ -17,4 +17,13 @@ public interface IPaymentGateway
 
     // Busca o estado ATUAL da assinatura no provedor.
     Task<SubscriptionSnapshot> GetSubscriptionAsync(string subscriptionId, CancellationToken ct = default);
+
+    // Liga (pausar) ou desliga (renovar) o "cancelar no fim do período". O acesso não muda agora.
+    // Devolve o estado da assinatura DEPOIS da mudança, para gravar no banco sem esperar o webhook.
+    Task<SubscriptionSnapshot> SetCancelAtPeriodEndAsync(
+        string subscriptionId, bool cancelAtPeriodEnd, CancellationToken ct = default);
+
+    // Cancela agora: a assinatura vira Canceled na hora e não cobra mais nada.
+    // Devolve o estado depois do cancelamento.
+    Task<SubscriptionSnapshot> CancelSubscriptionAsync(string subscriptionId, CancellationToken ct = default);
 }

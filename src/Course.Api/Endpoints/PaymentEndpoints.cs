@@ -23,6 +23,12 @@ public sealed class PaymentEndpoints(IHttpContextAccessor httpContextAccessor)
         // Estado da assinatura do usuário do cookie (status e próxima cobrança), para o perfil.
         group.MapGet("/subscription", GetSubscription);
 
+        // Ações do aluno na própria assinatura (sem body: sempre a assinatura atual do usuário do cookie).
+        // Pausar: não renova, acesso até o fim do período. Renovar: desfaz a pausa. Cancelar: perde o acesso agora.
+        group.MapPost("/subscription/pause", PauseSubscription);
+        group.MapPost("/subscription/resume", ResumeSubscription);
+        group.MapPost("/subscription/cancel", CancelSubscription);
+
         // Quem chama é o Stripe, não o navegador: não tem cookie, por isso AllowAnonymous.
         // A segurança aqui é a assinatura no header Stripe-Signature (conferida no gateway).
         group.MapPost("/webhook", HandleWebhook).AllowAnonymous();
@@ -59,6 +65,45 @@ public sealed class PaymentEndpoints(IHttpContextAccessor httpContextAccessor)
 
         var subscription = await queries.GetCurrentSubscriptionAsync(user.Id, ct);
         return subscription is null ? TypedResults.NotFound() : TypedResults.Ok(subscription);
+    }
+
+    private Task<Results<Ok<SubscriptionResponse>, UnauthorizedHttpResult, ProblemHttpResult>> PauseSubscription(
+        ClaimsPrincipal principal, UserManager<User> userManager, SignInManager<User> signInManager, CancellationToken ct) =>
+        RunSubscriptionAction(principal, userManager, signInManager, userId => new PauseSubscriptionCommand(userId), ct);
+
+    private Task<Results<Ok<SubscriptionResponse>, UnauthorizedHttpResult, ProblemHttpResult>> ResumeSubscription(
+        ClaimsPrincipal principal, UserManager<User> userManager, SignInManager<User> signInManager, CancellationToken ct) =>
+        RunSubscriptionAction(principal, userManager, signInManager, userId => new ResumeSubscriptionCommand(userId), ct);
+
+    private Task<Results<Ok<SubscriptionResponse>, UnauthorizedHttpResult, ProblemHttpResult>> CancelSubscription(
+        ClaimsPrincipal principal, UserManager<User> userManager, SignInManager<User> signInManager, CancellationToken ct) =>
+        RunSubscriptionAction(principal, userManager, signInManager, userId => new CancelSubscriptionCommand(userId), ct);
+
+    // Os três endpoints só mudam o command; o resto (usuário do cookie, 409, cookie novo) é igual.
+    // 200: a assinatura já atualizada. 409: não tem assinatura ou a ação não vale no estado atual.
+    private async Task<Results<Ok<SubscriptionResponse>, UnauthorizedHttpResult, ProblemHttpResult>> RunSubscriptionAction(
+        ClaimsPrincipal principal,
+        UserManager<User> userManager,
+        SignInManager<User> signInManager,
+        Func<string, IRequest<SubscriptionResponse?>> createCommand,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(principal);
+        if (user is null)
+            return TypedResults.Unauthorized();
+
+        var response = await Mediator.SendAsync(createCommand(user.Id), ct);
+        if (response is null)
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Subscription action not allowed",
+                detail: "The current subscription does not allow this action.");
+
+        // As roles ficam dentro do cookie. Quem cancelou acabou de perder a role Student no banco:
+        // reemite o cookie agora, em vez de esperar a revalidação (SecurityStampValidator, 1 min).
+        await signInManager.RefreshSignInAsync(user);
+
+        return TypedResults.Ok(response);
     }
 
     // 200: recebido (o Stripe para de reenviar). 400: assinatura inválida.

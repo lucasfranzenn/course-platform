@@ -70,6 +70,25 @@ public sealed class PaymentTestHost : IDisposable
         return await CreateHandler(scope).HandleAsync(new StartCheckoutCommand(user.Id, user.Email));
     }
 
+    // Mesmos commands dos endpoints POST /api/payments/subscription/{pause,resume,cancel}.
+    public async Task<SubscriptionResponse?> PauseAsync(User user)
+    {
+        using var scope = _provider.CreateScope();
+        return await CreateHandler(scope).HandleAsync(new PauseSubscriptionCommand(user.Id));
+    }
+
+    public async Task<SubscriptionResponse?> ResumeAsync(User user)
+    {
+        using var scope = _provider.CreateScope();
+        return await CreateHandler(scope).HandleAsync(new ResumeSubscriptionCommand(user.Id));
+    }
+
+    public async Task<SubscriptionResponse?> CancelAsync(User user)
+    {
+        using var scope = _provider.CreateScope();
+        return await CreateHandler(scope).HandleAsync(new CancelSubscriptionCommand(user.Id));
+    }
+
     // Mesma consulta do GET /api/payments/subscription.
     public async Task<SubscriptionResponse?> GetCurrentSubscriptionAsync(User user)
     {

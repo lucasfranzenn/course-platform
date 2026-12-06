@@ -15,6 +15,19 @@ public sealed record StartCheckoutCommand(string UserId, string? Email) : IReque
 // Processa um evento que chegou pelo webhook. Retorna true quando o evento mudou alguma coisa.
 public sealed record HandlePaymentEventCommand(PaymentEvent Event) : IRequest<bool>;
 
+// Ações do próprio aluno sobre a assinatura ATUAL (a mesma que o perfil mostra). UserId vem do cookie.
+// Retornam a assinatura já atualizada, ou null quando ele não tem assinatura ou a regra do domínio
+// (CanPause/CanResume/CanCancel) não permite a ação agora (a API transforma em 409).
+
+// Pausar: não renova mais; o acesso continua até o fim do período pago.
+public sealed record PauseSubscriptionCommand(string UserId) : IRequest<SubscriptionResponse?>;
+
+// Renovar: desfaz a pausa enquanto o período ainda não acabou (volta a cobrar na data de sempre).
+public sealed record ResumeSubscriptionCommand(string UserId) : IRequest<SubscriptionResponse?>;
+
+// Cancelar: encerra agora e o acesso acaba na hora.
+public sealed record CancelSubscriptionCommand(string UserId) : IRequest<SubscriptionResponse?>;
+
 // Um handler por agregado: tudo de pagamento fica junto.
 public sealed class PaymentCommandHandler(
     IAppDbContext db,
@@ -22,7 +35,10 @@ public sealed class PaymentCommandHandler(
     UserManager<User> userManager,
     ILogger<PaymentCommandHandler> logger) :
     IRequestHandler<StartCheckoutCommand, CheckoutResponse?>,
-    IRequestHandler<HandlePaymentEventCommand, bool>
+    IRequestHandler<HandlePaymentEventCommand, bool>,
+    IRequestHandler<PauseSubscriptionCommand, SubscriptionResponse?>,
+    IRequestHandler<ResumeSubscriptionCommand, SubscriptionResponse?>,
+    IRequestHandler<CancelSubscriptionCommand, SubscriptionResponse?>
 {
     public async Task<CheckoutResponse?> HandleAsync(StartCheckoutCommand command, CancellationToken ct = default)
     {
@@ -67,6 +83,55 @@ public sealed class PaymentCommandHandler(
         return changed;
     }
 
+    public async Task<SubscriptionResponse?> HandleAsync(PauseSubscriptionCommand command, CancellationToken ct = default)
+    {
+        var subscription = await FindCurrentAsync(command.UserId, ct);
+        if (subscription is not { CanPause: true })
+            return null;
+
+        var snapshot = await gateway.SetCancelAtPeriodEndAsync(subscription.StripeSubscriptionId, cancelAtPeriodEnd: true, ct);
+        await ApplySnapshotAsync(subscription, snapshot, ct);
+
+        logger.LogInformation("Usuário {UserId} pausou a assinatura {SubscriptionId} (acesso até {PeriodEnd}).",
+            subscription.UserId, subscription.StripeSubscriptionId, subscription.CurrentPeriodEnd);
+        return subscription.ToResponse();
+    }
+
+    public async Task<SubscriptionResponse?> HandleAsync(ResumeSubscriptionCommand command, CancellationToken ct = default)
+    {
+        var subscription = await FindCurrentAsync(command.UserId, ct);
+        if (subscription is not { CanResume: true })
+            return null;
+
+        var snapshot = await gateway.SetCancelAtPeriodEndAsync(subscription.StripeSubscriptionId, cancelAtPeriodEnd: false, ct);
+        await ApplySnapshotAsync(subscription, snapshot, ct);
+
+        logger.LogInformation("Usuário {UserId} renovou a assinatura {SubscriptionId}.",
+            subscription.UserId, subscription.StripeSubscriptionId);
+        return subscription.ToResponse();
+    }
+
+    public async Task<SubscriptionResponse?> HandleAsync(CancelSubscriptionCommand command, CancellationToken ct = default)
+    {
+        var subscription = await FindCurrentAsync(command.UserId, ct);
+        if (subscription is not { CanCancel: true })
+            return null;
+
+        var snapshot = await gateway.CancelSubscriptionAsync(subscription.StripeSubscriptionId, ct);
+        await ApplySnapshotAsync(subscription, snapshot, ct);
+
+        logger.LogInformation("Usuário {UserId} cancelou a assinatura {SubscriptionId}; agora está {Status}.",
+            subscription.UserId, subscription.StripeSubscriptionId, subscription.Status);
+        return subscription.ToResponse();
+    }
+
+    // Mesma regra do GET /subscription (PaymentQueries.PickCurrent), mas com tracking: a linha vai ser alterada.
+    private async Task<Subscription?> FindCurrentAsync(string userId, CancellationToken ct)
+    {
+        var subscriptions = await db.Subscriptions.Where(s => s.UserId == userId).ToListAsync(ct);
+        return PaymentQueries.PickCurrent(subscriptions);
+    }
+
     // Eventos podem chegar fora de ordem: um "updated" antigo pode chegar DEPOIS do "deleted".
     // Por isso o conteúdo do evento não é usado: busca o estado ATUAL no Stripe e grava esse.
     // Assim, não importa a ordem: o último a ser processado sempre grava a verdade de agora.
@@ -98,17 +163,25 @@ public sealed class PaymentCommandHandler(
             db.Subscriptions.Add(subscription);
         }
 
+        await ApplySnapshotAsync(subscription, snapshot, ct);
+
+        logger.LogInformation("Assinatura {SubscriptionId} do usuário {UserId} agora está {Status} ({EventType}).",
+            subscription.StripeSubscriptionId, subscription.UserId, subscription.Status, paymentEvent.Type);
+        return true;
+    }
+
+    // Grava o estado que veio do provedor e acerta a role. Usado pelo webhook E pelas ações do aluno:
+    // depois de pausar/cancelar, o webhook do mesmo acontecimento chega e grava exatamente o mesmo estado.
+    private async Task ApplySnapshotAsync(Subscription subscription, SubscriptionSnapshot snapshot, CancellationToken ct)
+    {
         subscription.Status = snapshot.Status;
         subscription.CurrentPeriodEnd = snapshot.CurrentPeriodEnd;
+        subscription.CancelAtPeriodEnd = snapshot.CancelAtPeriodEnd;
         subscription.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync(ct);
 
         await SyncStudentRoleAsync(subscription.UserId, ct);
-
-        logger.LogInformation("Assinatura {SubscriptionId} do usuário {UserId} agora está {Status} ({EventType}).",
-            subscription.StripeSubscriptionId, subscription.UserId, subscription.Status, paymentEvent.Type);
-        return true;
     }
 
     // A role Student é consequência das assinaturas: o usuário é Aluno se PELO MENOS UMA dá acesso.

@@ -11,10 +11,27 @@ public sealed record CheckoutResponse(string ClientSecret);
 // mudaria de significado em silêncio se alguém reordenasse o enum.
 // GrantsAccess vem pronto da regra do domínio: o client não precisa repetir quais status liberam os cursos.
 // CurrentPeriodEnd: até quando o período atual está pago (UTC). Os ids do Stripe (cus_, sub_) não saem.
-public sealed record SubscriptionResponse(string Status, bool GrantsAccess, DateTime? CurrentPeriodEnd);
+// CancelAtPeriodEnd: pausada (não renova; o acesso vai até o CurrentPeriodEnd).
+// CanPause/CanResume/CanCancel: mesma ideia do GrantsAccess. A regra fica no domínio e o client só
+// decide quais botões mostrar, sem repetir a lógica.
+public sealed record SubscriptionResponse(
+    string Status,
+    bool GrantsAccess,
+    DateTime? CurrentPeriodEnd,
+    bool CancelAtPeriodEnd,
+    bool CanPause,
+    bool CanResume,
+    bool CanCancel);
 
 public static class SubscriptionMappings
 {
     public static SubscriptionResponse ToResponse(this Subscription subscription) =>
-        new(subscription.Status.ToString(), subscription.GrantsAccess, subscription.CurrentPeriodEnd);
+        new(
+            subscription.Status.ToString(),
+            subscription.GrantsAccess,
+            subscription.CurrentPeriodEnd,
+            subscription.CancelAtPeriodEnd,
+            subscription.CanPause,
+            subscription.CanResume,
+            subscription.CanCancel);
 }

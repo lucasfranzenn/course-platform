@@ -21,11 +21,19 @@ public sealed class FakePaymentGateway : IPaymentGateway
     // Se preenchido, a próxima consulta falha com esta exceção (Stripe fora do ar, timeout...).
     public Exception? FailNextGetSubscription { get; set; }
 
+    // Quantas vezes o handler pediu ao "Stripe" para pausar/renovar ou cancelar.
+    public int SetCancelAtPeriodEndCalls { get; private set; }
+    public int CancelCalls { get; private set; }
+
     // Define como a assinatura está AGORA no "Stripe".
     public void SetSubscription(
-        string subscriptionId, string? userId, SubscriptionStatus status, string customerId = "cus_test") =>
-        _subscriptions[subscriptionId] =
-            new SubscriptionSnapshot(subscriptionId, customerId, userId, status, DateTime.UtcNow.AddMonths(1));
+        string subscriptionId, string? userId, SubscriptionStatus status, string customerId = "cus_test",
+        bool cancelAtPeriodEnd = false) =>
+        _subscriptions[subscriptionId] = new SubscriptionSnapshot(
+            subscriptionId, customerId, userId, status, DateTime.UtcNow.AddMonths(1), cancelAtPeriodEnd);
+
+    // Estado atual no "Stripe", para o teste conferir o que o handler pediu.
+    public SubscriptionSnapshot GetCurrent(string subscriptionId) => _subscriptions[subscriptionId];
 
     public Task<string> CreateCheckoutSessionAsync(
         string userId, string? email, string? customerId, CancellationToken ct = default)
@@ -49,6 +57,25 @@ public sealed class FakePaymentGateway : IPaymentGateway
         }
 
         return Task.FromResult(_subscriptions[subscriptionId]);
+    }
+
+    // Igual ao Stripe: muda só a flag; status e fim do período continuam os mesmos.
+    public Task<SubscriptionSnapshot> SetCancelAtPeriodEndAsync(
+        string subscriptionId, bool cancelAtPeriodEnd, CancellationToken ct = default)
+    {
+        SetCancelAtPeriodEndCalls++;
+        var updated = _subscriptions[subscriptionId] with { CancelAtPeriodEnd = cancelAtPeriodEnd };
+        _subscriptions[subscriptionId] = updated;
+        return Task.FromResult(updated);
+    }
+
+    // Igual ao Stripe: vira Canceled na hora.
+    public Task<SubscriptionSnapshot> CancelSubscriptionAsync(string subscriptionId, CancellationToken ct = default)
+    {
+        CancelCalls++;
+        var canceled = _subscriptions[subscriptionId] with { Status = SubscriptionStatus.Canceled };
+        _subscriptions[subscriptionId] = canceled;
+        return Task.FromResult(canceled);
     }
 
     public sealed record CheckoutRequest(string UserId, string? Email, string? CustomerId);
