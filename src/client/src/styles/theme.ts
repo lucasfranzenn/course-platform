@@ -1,7 +1,8 @@
 import { createTheme } from '@mui/material/styles'
+import { ease } from './motion'
 
 // fundo azul-noite, texto creme, acento lavanda, detalhe âmbar e cards de vidro fosco.
-const colors = {
+export const colors = {
   background: '#0e1017',
   glass: 'rgba(22, 26, 34, 0.58)',
   text: '#f4f1ed',
@@ -12,7 +13,7 @@ const colors = {
   divider: 'rgba(255, 255, 255, 0.07)',
 }
 
-const displayFont = '"Wix Madefor Display", ui-sans-serif, system-ui, sans-serif'
+const displayFont ='"Wix Madefor Display", ui-sans-serif, system-ui, sans-serif'
 const textFont = '"Wix Madefor Text", ui-sans-serif, system-ui, sans-serif'
 
 export const theme = createTheme({
@@ -24,7 +25,9 @@ export const theme = createTheme({
     warning: { main: colors.amber },
     divider: colors.divider,
   },
-  shape: { borderRadius: 18 },
+  // Raio pequeno e firme. Arredondar tudo é o padrão de todo site; aqui a forma marcante é o chanfro
+  // (styles/surfaces.ts), usado só no que importa.
+  shape: { borderRadius: 6 },
   typography: {
     fontFamily: textFont,
     h1: { fontFamily: displayFont, fontWeight: 500, letterSpacing: '-0.022em' },
@@ -51,7 +54,20 @@ export const theme = createTheme({
     },
     MuiButton: {
       defaultProps: { disableElevation: true },
-      styleOverrides: { root: { borderRadius: 999, paddingInline: 18 } },
+      styleOverrides: {
+        root: {
+          paddingInline: 18,
+          // Garante a mão no hover mesmo quando o botão vira <a> (Link do router).
+          cursor: 'pointer',
+          // Propriedades exatas (nunca "all"); o transform é o feedback de clique.
+          transition: `background-color 200ms ease, border-color 200ms ease, color 200ms ease, transform 160ms ${ease.out}`,
+          // Escala sutil ao pressionar: confirma que a interface ouviu o clique.
+          '&:active': { transform: 'scale(0.97)' },
+          // Foco de teclado visível por dentro: o chanfro (clip-path) cortaria um contorno por fora.
+          '&.Mui-focusVisible': { outline: '2px solid currentColor', outlineOffset: -4 },
+        },
+        sizeLarge: { paddingBlock: 12, paddingInline: 26, fontSize: '1rem' },
+      },
     },
     MuiPaper: {
       styleOverrides: {
@@ -64,7 +80,15 @@ export const theme = createTheme({
     },
     MuiAppBar: {
       defaultProps: { elevation: 0, color: 'transparent' },
-      styleOverrides: { root: { border: 'none', borderBottom: `1px solid ${colors.divider}` } },
+      styleOverrides: {
+        root: {
+          border: 'none',
+          // Navbar de vidro: o conteúdo passa por baixo dela, como as barras do iOS.
+          backgroundColor: 'rgba(14, 16, 23, 0.45)',
+          backdropFilter: 'blur(20px) saturate(1.8)',
+          boxShadow: 'inset 0 -1px 0 rgba(255, 255, 255, 0.07)',
+        },
+      },
     },
   },
 })

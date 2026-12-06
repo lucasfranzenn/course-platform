@@ -8,12 +8,11 @@ import UserMenu from './UserMenu'
 
 // Cada item aponta para o id de uma seção da home.
 // "/#id" (e não só "#id") faz o link funcionar também fora da home: volta para "/" e rola até a seção.
+// Só seções que existem na home. O logo já leva ao início, então não precisa de "Home".
 const navItems = [
-  { label: 'Home', href: '/#inicio' },
-  { label: 'O que temos a oferecer', href: '/#o-que-voce-aprende' },
-  { label: 'Feedback', href: '/#feedback' },
-  { label: 'Planos', href: '/#plano' },
-  { label: 'FAQ', href: '/#faq' },
+  { label: 'Currículo', href: '/#curriculo' },
+  { label: 'Plano', href: '/#plano' },
+  { label: 'Dúvidas', href: '/#faq' },
 ]
 
 export default function Navbar() {
@@ -40,7 +39,16 @@ export default function Navbar() {
             {/* alt vazio: o nome ao lado já descreve o link, o ícone é decorativo */}
             <Box component="img" src="/logo.svg" alt="" sx={{ height: 40, width: 40 }} />
             {/* Na área do aluno a busca precisa do espaço no celular: o nome some e fica só o ícone */}
-            <Typography variant="h6" component="span" sx={{ display: isAppArea ? { xs: 'none', md: 'inline' } : 'inline' }}>
+            <Typography
+              variant="h6"
+              component="span"
+              sx={{
+                display: isAppArea ? { xs: 'none', md: 'inline' } : 'inline',
+                // Nunca quebra em duas linhas; no celular fica um pouco menor para caber com "Entrar" e o menu.
+                whiteSpace: 'nowrap',
+                fontSize: { xs: '1.05rem', sm: '1.25rem' },
+              }}
+            >
               {config.appName}
             </Typography>
           </Box>
