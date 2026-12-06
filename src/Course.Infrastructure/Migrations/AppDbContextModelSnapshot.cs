@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205205730_AddIdentity";
+    public override string LastMigrationId => "20261206181334_AddOwnerRole";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -44,6 +44,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("description");
+
+                b.Property<string>("PhotoPublicId")
+                    .HasColumnType("text")
+                    .HasColumnName("photo_public_id");
+
+                b.Property<string>("PhotoUrl")
+                    .HasColumnType("text")
+                    .HasColumnName("photo_url");
 
                 b.Property<string>("Title")
                     .IsRequired()
@@ -263,6 +271,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         ConcurrencyStamp = "b8e4d2a9-1c3f-4a6e-8d70-2f9c5e1b4a63",
                         Name = "Admin",
                         NormalizedName = "ADMIN"
+                    },
+                    new
+                    {
+                        Id = "a983cb58-c2d0-4e06-bdfa-6a6eac41ac0c",
+                        ConcurrencyStamp = "be7796d5-bd71-481c-b84e-5179bfd0314f",
+                        Name = "Owner",
+                        NormalizedName = "OWNER"
                     });
             });
 

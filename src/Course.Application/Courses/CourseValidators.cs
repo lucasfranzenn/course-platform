@@ -23,6 +23,27 @@ public sealed class UpdateCourseCommandValidator : AbstractValidator<UpdateCours
     }
 }
 
+public sealed class SetCoursePhotoCommandValidator : AbstractValidator<SetCoursePhotoCommand>
+{
+    private const long MaxBytes = 5 * 1024 * 1024; // 5 MB
+
+    public SetCoursePhotoCommandValidator()
+    {
+        RuleFor(c => c.CourseId).GreaterThan(0);
+
+        // OverridePropertyName("file"): o erro sai com o nome do campo que o client envia no form.
+        RuleFor(c => c.Length)
+            .GreaterThan(0).WithMessage("The photo is empty.")
+            .LessThanOrEqualTo(MaxBytes).WithMessage("The photo must be at most 5 MB.")
+            .OverridePropertyName("file");
+
+        RuleFor(c => c.ContentType)
+            .Must(type => type.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            .WithMessage("The file must be an image.")
+            .OverridePropertyName("file");
+    }
+}
+
 public sealed class DeleteCourseCommandValidator : AbstractValidator<DeleteCourseCommand>
 {
     public DeleteCourseCommandValidator()

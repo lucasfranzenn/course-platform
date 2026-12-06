@@ -5,6 +5,7 @@ using Course.Application;
 using Course.Domain.Entities;
 using Course.Infrastructure;
 using Course.Infrastructure.Persistence;
+using Course.Infrastructure.Photos;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,6 +31,8 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddIdentityWithCookies();
 
+builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection("CloudinarySettings"));
+
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -46,12 +49,10 @@ if (app.Environment.IsDevelopment())
             var context = services.GetRequiredService<AppDbContext>();
             await context.Database.MigrateAsync();
 
-            // Admin de desenvolvimento, lido dos user-secrets:
-            // dotnet user-secrets set "AdminUser:Email" "..." --project src/Course.Api (idem para AdminUser:Password)
+            // Primeiro admin, lido da seção "AdminUser" do appsettings.json.
             var userManager = services.GetRequiredService<UserManager<User>>();
-            await AdminSeeder.SeedAsync(userManager,
-                builder.Configuration["AdminUser:Email"],
-                builder.Configuration["AdminUser:Password"]);
+            var adminUser = builder.Configuration.GetSection("AdminUser").Get<AdminUserSettings>();
+            await AdminSeeder.SeedAsync(userManager, adminUser);
         }
         catch (Exception ex)
         {
@@ -75,5 +76,6 @@ app.UseAuthorization();
 
 app.MapEndpoints<AccountEndpoints>();
 app.MapEndpoints<CourseEndpoints>();
+app.MapEndpoints<AdminEndpoints>();
 
 app.Run();
