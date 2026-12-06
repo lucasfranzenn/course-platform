@@ -16,6 +16,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     // Ids fixos: o HasData precisa de valores constantes, senão cada migration gera um Id novo.
     private const string AdminRoleId = "6f0a3c1e-2b7d-4e8a-9c41-5d2f8b3a7e10";
     private const string AdminRoleConcurrencyStamp = "b8e4d2a9-1c3f-4a6e-8d70-2f9c5e1b4a63";
+    private const string OwnerRoleId = "a983cb58-c2d0-4e06-bdfa-6a6eac41ac0c";
+    private const string OwnerRoleConcurrencyStamp = "be7796d5-bd71-481c-b84e-5179bfd0314f";
 
     public DbSet<CourseEntity> Courses => Set<CourseEntity>();
     public DbSet<Module> Modules => Set<Module>();
@@ -30,13 +32,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             .Property(u => u.DisplayName)
             .HasMaxLength(100);
 
-        // A role Admin entra pela migration, então existe em qualquer ambiente (dev e produção).
-        builder.Entity<IdentityRole>().HasData(new IdentityRole
-        {
-            Id = AdminRoleId,
-            Name = RoleNames.Admin,
-            NormalizedName = RoleNames.Admin.ToUpperInvariant(),
-            ConcurrencyStamp = AdminRoleConcurrencyStamp
-        });
+        // As roles entram pela migration, então existem em qualquer ambiente (dev e produção).
+        builder.Entity<IdentityRole>().HasData(
+            new IdentityRole
+            {
+                Id = AdminRoleId,
+                Name = RoleNames.Admin,
+                NormalizedName = RoleNames.Admin.ToUpperInvariant(),
+                ConcurrencyStamp = AdminRoleConcurrencyStamp
+            },
+            new IdentityRole
+            {
+                Id = OwnerRoleId,
+                Name = RoleNames.Owner,
+                NormalizedName = RoleNames.Owner.ToUpperInvariant(),
+                ConcurrencyStamp = OwnerRoleConcurrencyStamp
+            });
     }
 }

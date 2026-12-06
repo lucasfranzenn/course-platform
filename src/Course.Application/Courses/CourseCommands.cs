@@ -17,7 +17,7 @@ public sealed record DeleteCourseCommand(int Id) : IRequest<bool>;
 public sealed record SetCoursePhotoCommand(int CourseId, Stream Content, string FileName, string ContentType, long Length)
     : IRequest<CourseResponse?>;
 
-// Um handler por agregado (como o CustomerCommandHandler do Equinox): todas as escritas de curso ficam juntas.
+// Um handler por agregado: todas as escritas de curso ficam juntas.
 public sealed class CourseCommandHandler(IAppDbContext db, IPhotoService photos, ILogger<CourseCommandHandler> logger) :
     IRequestHandler<CreateCourseCommand, CourseResponse>,
     IRequestHandler<UpdateCourseCommand, CourseResponse?>,

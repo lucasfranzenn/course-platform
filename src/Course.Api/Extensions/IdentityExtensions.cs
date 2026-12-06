@@ -49,9 +49,15 @@ public static class IdentityExtensions
             };
         });
 
+        // As roles ficam gravadas dentro do cookie. De quanto em quanto tempo o Identity relê o usuário
+        // no banco e atualiza o cookie (padrão: 30 min). Com 1 min, quem perde o Admin perde o acesso rápido.
+        services.Configure<SecurityStampValidatorOptions>(options =>
+            options.ValidationInterval = TimeSpan.FromMinutes(1));
+
         // Policy usada nos endpoints de escrita: .RequireAuthorization(Roles.Admin)
         services.AddAuthorizationBuilder()
-            .AddPolicy(Roles.Admin, policy => policy.RequireRole(Roles.Admin));
+            .AddPolicy(Roles.Admin, policy => policy.RequireRole(Roles.Admin))
+            .AddPolicy(Roles.Owner, policy => policy.RequireRole(Roles.Owner));
 
         return services;
     }

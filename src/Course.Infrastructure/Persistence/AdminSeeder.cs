@@ -4,15 +4,20 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Course.Infrastructure.Persistence;
 
-// Cria o usuário admin em desenvolvimento.
-// E-mail e senha vêm de fora do código (user-secrets), nunca do appsettings commitado.
+// Cria o PRIMEIRO admin (o "ovo" do problema do ovo e da galinha): sem nenhum admin,
+// ninguém consegue chamar POST /api/admins para promover os outros.
+// Os demais admins são criados pela API e ficam no banco; este seeder não interfere neles.
+// E-mail e senha vêm da seção "AdminUser" da configuração (AdminUserSettings).
 public static class AdminSeeder
 {
-    public static async Task SeedAsync(UserManager<User> userManager, string? email, string? password)
+    public static async Task SeedAsync(UserManager<User> userManager, AdminUserSettings? settings)
     {
         // Sem configuração, não cria nada: o resto da API funciona normalmente.
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        if (settings is null || string.IsNullOrWhiteSpace(settings.Email) || string.IsNullOrWhiteSpace(settings.Password))
             return;
+
+        var email = settings.Email.Trim();
+        var password = settings.Password;
 
         var admin = await userManager.FindByEmailAsync(email);
         if (admin is null)
@@ -31,7 +36,11 @@ public static class AdminSeeder
                     "Não foi possível criar o admin: " + string.Join("; ", created.Errors.Select(e => e.Description)));
         }
 
-        if (!await userManager.IsInRoleAsync(admin, Roles.Admin))
-            await userManager.AddToRoleAsync(admin, Roles.Admin);
+        // Admin para gerenciar cursos; Owner para gerenciar os outros admins.
+        foreach (var role in new[] { Roles.Admin, Roles.Owner })
+        {
+            if (!await userManager.IsInRoleAsync(admin, role))
+                await userManager.AddToRoleAsync(admin, role);
+        }
     }
 }
