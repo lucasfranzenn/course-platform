@@ -24,8 +24,11 @@ public class Subscription : BaseEntity
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-    // Regra de negócio: só assinatura ATIVA (paga e em dia) deixa o usuário abrir os cursos (ser Aluno).
-    // Qualquer outro status, inclusive PastDue (renovação falhou) e Unknown, tira o acesso.
+    // Regra de negócio: quem pode abrir os cursos (ser Aluno).
+    // Active: paga e em dia. PastDue: a renovação falhou, mas o Stripe ainda está tentando cobrar;
+    // o aluno mantém o acesso nesse período de tolerância e só perde quando as tentativas acabam
+    // (a assinatura vira Unpaid ou Canceled, conforme a configuração de cobrança no Dashboard).
+    // Qualquer outro status, inclusive Unknown, não dá acesso.
     // Só tem get, então o EF não cria coluna para ela.
     public bool GrantsAccess => Status is SubscriptionStatus.Active or SubscriptionStatus.PastDue;
 }

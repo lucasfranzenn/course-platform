@@ -5,4 +5,7 @@
     <Project Path="src/Course.Domain/Course.Domain.csproj" />
     <Project Path="src/Course.Infrastructure/Course.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Course.Tests/Course.Tests.csproj" />
+  </Folder>
 </Solution>
