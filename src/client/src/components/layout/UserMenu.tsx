@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Box, Button, Divider, Menu, MenuItem, SvgIcon } from '@mui/material'
 import { Link, useNavigate } from 'react-router'
+import { isAdmin, isOwner } from '../../features/account/roles'
 import { useLogout } from '../../features/account/useAccount'
 import type { User } from '../../types/user'
 
@@ -64,6 +65,18 @@ export default function UserMenu({ user }: { user: User }) {
         <MenuItem component={Link} to="/courses" onClick={close}>
           Ver cursos
         </MenuItem>
+        {/* Só admin vê. Item solto (sem Fragment): o Menu do MUI não aceita Fragment como filho. */}
+        {isAdmin(user) && (
+          <MenuItem component={Link} to="/admin/courses" onClick={close}>
+            Gerenciar cursos
+          </MenuItem>
+        )}
+        {/* O Owner também tem a role Admin (AdminSeeder), então vê os dois itens, nesta ordem. */}
+        {isOwner(user) && (
+          <MenuItem component={Link} to="/admin/admins" onClick={close}>
+            Gerenciar admins
+          </MenuItem>
+        )}
         <Divider />
         <MenuItem onClick={handleLogout} disabled={logout.isPending} sx={{ color: 'error.main' }}>
           Sair

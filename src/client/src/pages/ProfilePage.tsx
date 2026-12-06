@@ -1,5 +1,6 @@
 import { Box, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material'
 import { Navigate } from 'react-router'
+import { isAdmin } from '../features/account/roles'
 import { useCurrentUser } from '../features/account/useAccount'
 
 // Versão inicial: só mostra os dados da conta. Editar perfil e assinatura vêm depois.
@@ -19,7 +20,7 @@ export default function ProfilePage() {
   const details = [
     { label: 'Nome', value: user.displayName },
     { label: 'E-mail', value: user.email },
-    { label: 'Tipo de conta', value: user.roles.includes('Admin') ? 'Administrador' : 'Aluno' },
+    { label: 'Tipo de conta', value: isAdmin(user) ? 'Administrador' : 'Aluno' },
   ]
 
   return (

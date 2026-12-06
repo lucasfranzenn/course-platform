@@ -3,6 +3,8 @@ import App from './App'
 import CoursesPage from '../pages/CoursesPage'
 import HomePage from '../pages/HomePage'
 import LoginPage from '../pages/LoginPage'
+import ManageAdminsPage from '../pages/ManageAdminsPage'
+import ManageCoursesPage from '../pages/ManageCoursesPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import ProfilePage from '../pages/ProfilePage'
 import RegisterPage from '../pages/RegisterPage'
@@ -17,6 +19,8 @@ export const router = createBrowserRouter([
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: 'profile', element: <ProfilePage /> },
+      { path: 'admin/courses', element: <ManageCoursesPage /> },
+      { path: 'admin/admins', element: <ManageAdminsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
