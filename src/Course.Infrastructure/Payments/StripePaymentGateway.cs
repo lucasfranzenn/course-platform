@@ -1,0 +1,95 @@
+using Course.Application.Abstractions;
+using Course.Application.Payments;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Stripe;
+using Stripe.Checkout;
+
+namespace Course.Infrastructure.Payments;
+
+public sealed class StripePaymentGateway : IPaymentGateway
+{
+    private readonly StripeClient _client;
+    private readonly StripeSettings _settings;
+    private readonly ILogger<StripePaymentGateway> _logger;
+
+    public StripePaymentGateway(IOptions<StripeSettings> options, ILogger<StripePaymentGateway> logger)
+    {
+        _settings = options.Value;
+        _logger = logger;
+
+        // Cliente com a chave em vez do StripeConfiguration.ApiKey (estático e global):
+        // fica explícito de onde vem a chave, e o StripeClient pode ser reaproveitado (singleton).
+        _client = new StripeClient(_settings.SecretKey);
+    }
+
+    public async Task<string> CreateCheckoutSessionAsync(string userId, string? email, CancellationToken ct = default)
+    {
+        var options = new SessionCreateOptions
+        {
+            // "subscription": o Stripe cria o Customer e a Subscription e cobra todo mês sozinho.
+            Mode = "subscription",
+            LineItems = [new SessionLineItemOptions { Price = _settings.PriceId, Quantity = 1 }],
+
+            // Checkout embutido no nosso site (iframe do Stripe), em vez da página hospedada.
+            // Em versões antigas da API este valor se chamava "embedded".
+            UiMode = "embedded_page",
+
+            // "never": depois de pagar o usuário continua na nossa página; o client recebe o evento onComplete.
+            // Por isso não tem SuccessUrl/ReturnUrl. Em troca, métodos que redirecionam para o app do banco
+            // ficam desativados (cartão funciona normalmente).
+            RedirectOnCompletion = "never",
+
+            // Já preenche o e-mail no formulário.
+            // Sem passar Customer, o Stripe cria um cliente novo; o id dele chega no webhook.
+            CustomerEmail = email,
+
+            // Liga a sessão e a assinatura ao NOSSO usuário. É assim que o webhook sabe de quem é o pagamento.
+            // ClientReferenceId vem no evento checkout.session.completed;
+            // o metadata vai junto na Subscription e aparece em todos os eventos customer.subscription.*.
+            ClientReferenceId = userId,
+            SubscriptionData = new SessionSubscriptionDataOptions
+            {
+                Metadata = new Dictionary<string, string> { ["userId"] = userId }
+            },
+
+            Locale = "pt-BR"
+        };
+
+        var session = await new SessionService(_client).CreateAsync(options, cancellationToken: ct);
+        return session.ClientSecret;
+    }
+
+    public PaymentEvent? ParseWebhookEvent(string payload, string? signature)
+    {
+        if (string.IsNullOrEmpty(signature))
+            return null;
+
+        Event stripeEvent;
+        try
+        {
+            // Confere o header Stripe-Signature (HMAC do corpo com o WebhookSecret) e se o evento não é velho (5 min).
+            // Também recusa evento numa versão da API diferente da que o Stripe.net espera:
+            // os objetos poderiam vir com campos que o SDK não entende. Em dev, use "stripe listen --latest".
+            stripeEvent = EventUtility.ConstructEvent(payload, signature, _settings.WebhookSecret);
+        }
+        catch (StripeException ex)
+        {
+            _logger.LogWarning("Webhook do Stripe recusado: {Reason}", ex.Message);
+            return null;
+        }
+
+        return stripeEvent.Type switch
+        {
+            EventTypes.CheckoutSessionCompleted when stripeEvent.Data.Object is Session session =>
+                new CheckoutCompletedEvent(
+                    stripeEvent.Id,
+                    session.ClientReferenceId,
+                    session.CustomerId,
+                    session.SubscriptionId,
+                    IsPaid: session.PaymentStatus == "paid"),
+
+            _ => new IgnoredPaymentEvent(stripeEvent.Id, stripeEvent.Type)
+        };
+    }
+}

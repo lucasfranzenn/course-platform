@@ -18,6 +18,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     private const string AdminRoleConcurrencyStamp = "b8e4d2a9-1c3f-4a6e-8d70-2f9c5e1b4a63";
     private const string OwnerRoleId = "a983cb58-c2d0-4e06-bdfa-6a6eac41ac0c";
     private const string OwnerRoleConcurrencyStamp = "be7796d5-bd71-481c-b84e-5179bfd0314f";
+    private const string StudentRoleId = "acc59832-e57c-4b98-b8a0-3b1786b99937";
+    private const string StudentRoleConcurrencyStamp = "d9494a10-0b0b-42ce-bf42-aebbb00185f8";
 
     public DbSet<CourseEntity> Courses => Set<CourseEntity>();
     public DbSet<Module> Modules => Set<Module>();
@@ -47,6 +49,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 Name = RoleNames.Owner,
                 NormalizedName = RoleNames.Owner.ToUpperInvariant(),
                 ConcurrencyStamp = OwnerRoleConcurrencyStamp
+            },
+            new IdentityRole
+            {
+                Id = StudentRoleId,
+                Name = RoleNames.Student,
+                NormalizedName = RoleNames.Student.ToUpperInvariant(),
+                ConcurrencyStamp = StudentRoleConcurrencyStamp
             });
     }
 }
