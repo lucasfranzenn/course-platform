@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Autocomplete, Box, TextField, Typography, alpha } from '@mui/material'
 import { useNavigate, useSearchParams } from 'react-router'
 import type { Course } from '../../types/course'
+import CourseCover from './CourseCover'
 import { matchesSearch } from './matchesSearch'
 import { useCourses } from './useCourses'
 
@@ -58,7 +59,9 @@ function CourseSearchField({ initialSearch }: { initialSearch: string }) {
       noOptionsText="Nenhum curso encontrado"
       loadingText="Carregando cursos..."
       renderOption={({ key, ...props }, course) => (
-        <Box component="li" key={key} {...props}>
+        <Box component="li" key={key} {...props} sx={{ gap: 1.5 }}>
+          {/* Decorativa: o título logo ao lado já diz qual é o curso. */}
+          <CourseCover course={course} variant="thumb" decorative />
           <Box sx={{ minWidth: 0 }}>
             <Typography noWrap>{course.title}</Typography>
             {course.description && (

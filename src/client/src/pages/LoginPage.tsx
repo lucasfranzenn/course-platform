@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Alert, Box, Button, Checkbox, Container, FormControlLabel, Link, Stack, TextField, Typography } from '@mui/material'
 import { Controller, useForm } from 'react-hook-form'
@@ -21,6 +22,8 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const { data: currentUser } = useCurrentUser()
   const login = useLogin()
+  // Estado só da tela, não do formulário: não vai para o zod nem para a API.
+  const [showPassword, setShowPassword] = useState(false)
 
   const { register, control, handleSubmit, formState: { errors } } = useForm<LoginSchema>({
     resolver: zodResolver(loginSchema),
@@ -56,31 +59,40 @@ export default function LoginPage() {
         />
         <TextField
           label="Senha"
-          type="password"
+          type={showPassword ? 'text' : 'password'}
           autoComplete="current-password"
           {...muiField(register('password'))}
           error={!!errors.password}
           helperText={errors.password?.message}
         />
-        {/* Checkbox do MUI não tem inputRef: o register não consegue ler o valor dele e mandava "on"
-            em vez de true, o zod recusava e o envio parava em silêncio. O Controller trabalha com o boolean direto. */}
-        <Controller
-          name="rememberMe"
-          control={control}
-          render={({ field }) => (
-            <FormControlLabel
-              label="Manter conectado"
-              control={
-                <Checkbox
-                  name={field.name}
-                  checked={field.value}
-                  onChange={(_, checked) => field.onChange(checked)}
-                  onBlur={field.onBlur}
-                />
-              }
-            />
-          )}
-        />
+        {/* As duas checkboxes ficam juntas numa Box própria. Fora dela, o Stack zera a margem dos filhos
+            e tirava o recuo negativo (-11px) que o FormControlLabel usa para alinhar o quadradinho na borda,
+            por isso uma ficava mais para dentro que a outra. Aqui as duas recebem o mesmo tratamento. */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', mt: '8px !important' }}>
+          <FormControlLabel
+            label="Mostrar senha"
+            control={<Checkbox checked={showPassword} onChange={(_, checked) => setShowPassword(checked)} />}
+          />
+          {/* Checkbox do MUI não tem inputRef: o register não consegue ler o valor dele e mandava "on"
+              em vez de true, o zod recusava e o envio parava em silêncio. O Controller trabalha com o boolean direto. */}
+          <Controller
+            name="rememberMe"
+            control={control}
+            render={({ field }) => (
+              <FormControlLabel
+                label="Manter conectado"
+                control={
+                  <Checkbox
+                    name={field.name}
+                    checked={field.value}
+                    onChange={(_, checked) => field.onChange(checked)}
+                    onBlur={field.onBlur}
+                  />
+                }
+              />
+            )}
+          />
+        </Box>
 
         <Button type="submit" variant="contained" size="large" loading={login.isPending}>
           Entrar
