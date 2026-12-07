@@ -1,6 +1,5 @@
 import { Box, Button, Container, Typography } from '@mui/material'
 import { motion, useReducedMotion } from 'motion/react'
-import { Link } from 'react-router'
 import { easeArray } from '../../styles/motion'
 import { chamfer, grain, heroMosaic } from '../../styles/surfaces'
 import { formatCurrency } from '../../utils/formatCurrency'
@@ -116,9 +115,9 @@ export default function HeroSection() {
               {...enter(0.18, 10)}
               sx={{ mt: 5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 3, rowGap: 2 }}
             >
+              {/* Leva ao card do plano (preço e o que inclui) antes do checkout: quem clica aqui ainda está conhecendo. */}
               <Button
-                component={Link}
-                to="/checkout"
+                href="#plano"
                 variant="contained"
                 size="large"
                 sx={{ ...chamfer(12), px: 3.5, py: 1.75, fontSize: '1.02rem' }}

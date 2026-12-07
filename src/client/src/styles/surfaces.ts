@@ -21,6 +21,25 @@ export const glass = {
 }
 
 /**
+ * Pílula de vidro líquido da navbar.
+ * Mais escura que o `glass`: a navbar passa por cima do hero escuro E do papel claro,
+ * e o texto creme precisa continuar legível nos dois. A sombra de fora descola a pílula da página.
+ */
+export const liquidPill = {
+  borderRadius: 999,
+  background: 'linear-gradient(180deg, rgba(40, 41, 47, 0.62) 0%, rgba(20, 21, 24, 0.58) 100%)',
+  backdropFilter: 'blur(16px) saturate(1.8)',
+  WebkitBackdropFilter: 'blur(16px) saturate(1.8)',
+  boxShadow:
+    'inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 12px 32px -12px rgba(0, 0, 0, 0.55)',
+  '@media (prefers-reduced-transparency: reduce)': {
+    background: '#1d1e22',
+    backdropFilter: 'none',
+    WebkitBackdropFilter: 'none',
+  },
+}
+
+/**
  * Canto chanfrado (cortado em diagonal), no lugar do arredondamento de sempre.
  * É o motivo de identidade do site: lembra a linguagem angular da interface do Valorant.
  * Fica só no CTA principal e no card do plano, para continuar significando "ação importante".

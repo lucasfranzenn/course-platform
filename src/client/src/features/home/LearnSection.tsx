@@ -1,6 +1,5 @@
 import { Box, Container, Typography } from '@mui/material'
 import { motion } from 'motion/react'
-import { settle } from '../../styles/motion'
 
 const topics = [
   { title: 'Fundamentos', text: 'Movimentação, posicionamento de mira e economia: a base que todo elo alto domina.' },
@@ -8,6 +7,64 @@ const topics = [
   { title: 'Agentes', text: 'A função de cada classe, quando usar cada utilitária e como montar uma composição.' },
   { title: 'Rotina de treino', text: 'Um plano de treino que cabe no seu dia, para evoluir sem jogar 10 horas por dia.' },
 ]
+
+type Topic = (typeof topics)[number]
+
+// Altura de onde cada degrau cai.
+const dropFrom = -140
+
+/**
+ * Um degrau que cai no lugar quando chega na tela (uma vez só).
+ * A queda acelera (easeIn, como a gravidade), bate no chão e dá um quique curto antes de assentar:
+ * é o quique que faz ler como "caiu" e não como "apareceu".
+ * Cada tópico tem o próprio gatilho, então conforme a pessoa rola eles caem um por um.
+ * Com "reduzir movimento" no sistema, o MotionConfig da HomePage tira o deslocamento e deixa só o fade.
+ */
+function FallingTopic({ topic, index }: { topic: Topic; index: number }) {
+  return (
+    <Box
+      component={motion.li}
+      initial={{ opacity: 0, y: dropFrom }}
+      whileInView={{ opacity: 1, y: [dropFrom, 0, -12, 0] }}
+      // -20% embaixo: o degrau só cai quando já subiu um pouco na tela, e não colado na borda de baixo.
+      viewport={{ once: true, margin: '0px 0px -20% 0px' }}
+      transition={{
+        // Desce acelerando (55% do tempo), sobe 12px desacelerando, cai de novo e assenta.
+        y: { duration: 0.8, times: [0, 0.55, 0.78, 1], ease: ['easeIn', 'easeOut', 'easeIn'] },
+        // Fica visível logo no começo da queda, senão o movimento acontece "no escuro".
+        opacity: { duration: 0.15 },
+      }}
+      sx={{
+        ml: { xs: `${index * 4}%`, md: `${index * 11}%` },
+        borderTop: 1,
+        borderLeft: 1,
+        borderColor: 'divider',
+        pl: { xs: 2.5, md: 4 },
+        pt: { xs: 3, md: 4 },
+        pb: { xs: 4, md: 5 },
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 0.9fr) minmax(0, 1fr)' },
+        columnGap: 5,
+        rowGap: 1.5,
+        alignItems: 'baseline',
+      }}
+    >
+      <Typography
+        variant="h3"
+        component="h3"
+        sx={{ fontSize: { xs: '1.75rem', md: '2.6rem' }, lineHeight: 1, letterSpacing: '-0.035em', fontWeight: 700 }}
+      >
+        <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400, mr: 1.5, fontSize: '0.55em', verticalAlign: '0.35em' }}>
+          {index + 1}
+        </Box>
+        {topic.title}
+      </Typography>
+      <Typography color="text.secondary" sx={{ lineHeight: 1.65, maxWidth: '44ch' }}>
+        {topic.text}
+      </Typography>
+    </Box>
+  )
+}
 
 export default function LearnSection() {
   return (
@@ -28,43 +85,7 @@ export default function LearnSection() {
             e as bordas de cima + esquerda desenham o degrau. Mesmo motivo do hero, outra escala. */}
         <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0 }}>
           {topics.map((topic, index) => (
-            <Box
-              component={motion.li}
-              key={topic.title}
-              initial={{ opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              // Cada degrau entra quando chega na tela, uma vez só. Spring sem quique: é conteúdo, não brinquedo.
-              viewport={{ once: true, margin: '0px 0px -12% 0px' }}
-              transition={settle}
-              sx={{
-                ml: { xs: `${index * 4}%`, md: `${index * 11}%` },
-                borderTop: 1,
-                borderLeft: 1,
-                borderColor: 'divider',
-                pl: { xs: 2.5, md: 4 },
-                pt: { xs: 3, md: 4 },
-                pb: { xs: 4, md: 5 },
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 0.9fr) minmax(0, 1fr)' },
-                columnGap: 5,
-                rowGap: 1.5,
-                alignItems: 'baseline',
-              }}
-            >
-              <Typography
-                variant="h3"
-                component="h3"
-                sx={{ fontSize: { xs: '1.75rem', md: '2.6rem' }, lineHeight: 1, letterSpacing: '-0.035em', fontWeight: 700 }}
-              >
-                <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400, mr: 1.5, fontSize: '0.55em', verticalAlign: '0.35em' }}>
-                  {index + 1}
-                </Box>
-                {topic.title}
-              </Typography>
-              <Typography color="text.secondary" sx={{ lineHeight: 1.65, maxWidth: '44ch' }}>
-                {topic.text}
-              </Typography>
-            </Box>
+            <FallingTopic key={topic.title} topic={topic} index={index} />
           ))}
         </Box>
       </Container>

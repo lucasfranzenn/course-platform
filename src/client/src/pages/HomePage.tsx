@@ -4,7 +4,6 @@ import FaqSection from '../features/home/FaqSection'
 import HeroSection from '../features/home/HeroSection'
 import LearnSection from '../features/home/LearnSection'
 import PlanSection from '../features/home/PlanSection'
-import RankBand from '../features/home/RankBand'
 import StatementSection from '../features/home/StatementSection'
 import StripeDivider from '../features/home/StripeDivider'
 import { tapeBand } from '../features/home/tapeBand'
@@ -25,7 +24,6 @@ export default function HomePage() {
         <StripeDivider />
         {/* pt: metade da faixa das fitas, para elas não cobrirem o começo do conteúdo */}
         <Box sx={{ ...paper, color: 'text.primary', pt: { xs: `${tapeBand.xs / 2}px`, md: `${tapeBand.md / 2}px` } }}>
-          <RankBand />
           <LearnSection />
           <StatementSection />
           <PlanSection />
