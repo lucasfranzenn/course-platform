@@ -5,11 +5,8 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { RouterProvider } from 'react-router'
 
-import '@fontsource/wix-madefor-display/500.css'
-import '@fontsource/wix-madefor-display/600.css'
-import '@fontsource/wix-madefor-text/400.css'
-import '@fontsource/wix-madefor-text/500.css'
-import '@fontsource/wix-madefor-text/600.css'
+// Títulos: Tungsten. Corpo: DIN Next W1G. As duas são arquivos locais (ver styles/fonts.css).
+import './styles/fonts.css'
 
 import { router } from './app/routes'
 import { queryClient } from './lib/queryClient'
