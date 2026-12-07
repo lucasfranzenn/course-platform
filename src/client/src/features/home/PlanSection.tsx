@@ -57,7 +57,7 @@ export default function PlanSection() {
                       fontWeight: 700,
                       fontSize: { xs: '3.6rem', md: '5rem' },
                       lineHeight: 0.9,
-                      letterSpacing: '-0.05em',
+                      letterSpacing: '0',
                       fontVariantNumeric: 'tabular-nums',
                     }}
                   >
@@ -103,7 +103,7 @@ export default function PlanSection() {
           <Box sx={{ order: { xs: 1, md: 2 } }}>
             <Typography
               variant="h2"
-              sx={{ fontSize: { xs: '2.6rem', md: '4.2rem' }, lineHeight: 0.95, letterSpacing: '-0.04em', fontWeight: 700, maxWidth: '11ch' }}
+              sx={{ fontSize: { xs: '2.6rem', md: '4.2rem' }, lineHeight: 0.95, letterSpacing: '0.005em', fontWeight: 700, maxWidth: '11ch' }}
             >
               Uma assinatura. Todos os cursos.
             </Typography>

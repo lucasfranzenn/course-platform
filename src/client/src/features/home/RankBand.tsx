@@ -25,7 +25,7 @@ export default function RankBand() {
               fontFamily: theme => theme.typography.h1.fontFamily,
               fontWeight: 700,
               fontSize: { xs: '2.6rem', md: '5.5rem' },
-              letterSpacing: '-0.045em',
+              letterSpacing: '0',
               lineHeight: 1,
               whiteSpace: 'nowrap',
               // Texto vazado: a faixa tem presença sem disputar com os títulos sólidos.

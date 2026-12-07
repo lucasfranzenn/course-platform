@@ -16,10 +16,12 @@ export const colors = {
   divider: 'rgba(255, 255, 255, 0.07)',
 }
 
-// Contraste tipográfico: título pesado e com caráter, corpo neutro e calmo.
+// Contraste tipográfico: título condensado e alto (Tungsten), corpo técnico e legível (DIN Next).
 // Duas famílias diferentes (não só pesos diferentes) para o título não se confundir com o texto.
-const displayFont = '"Switzer", ui-sans-serif, system-ui, sans-serif'
-const textFont = '"Familjen Grotesk", ui-sans-serif, system-ui, sans-serif'
+// Arquivos em public/fonts (ver styles/fonts.css). Fallbacks: condensadas do sistema para o título,
+// para o layout não mudar tanto enquanto a fonte carrega ou se o arquivo faltar.
+const displayFont = '"Tungsten", "Arial Narrow", "Roboto Condensed", ui-sans-serif, system-ui, sans-serif'
+const textFont = '"DIN Next W1G", "DIN Next", ui-sans-serif, system-ui, sans-serif'
 
 // Compartilhado entre o tema escuro (hero, navbar, footer, outras páginas) e o tema papel (resto da home).
 // Raio pequeno e firme. Arredondar tudo é o padrão de todo site; aqui a forma marcante é o chanfro
@@ -27,12 +29,13 @@ const textFont = '"Familjen Grotesk", ui-sans-serif, system-ui, sans-serif'
 const shape = { borderRadius: 6 }
 const typography: ThemeOptions['typography'] = {
   fontFamily: textFont,
-  h1: { fontFamily: displayFont, fontWeight: 700, letterSpacing: '-0.025em' },
-  h2: { fontFamily: displayFont, fontWeight: 700, letterSpacing: '-0.025em' },
-  h3: { fontFamily: displayFont, fontWeight: 700, letterSpacing: '-0.02em' },
-  h4: { fontFamily: displayFont, fontWeight: 700, letterSpacing: '-0.02em' },
-  h5: { fontFamily: displayFont, fontWeight: 600 },
-  h6: { fontFamily: displayFont, fontWeight: 600 },
+  // Tungsten já nasce apertada (condensada): tracking negativo faria as letras encostarem.
+  h1: { fontFamily: displayFont, fontWeight: 700, letterSpacing: '0.005em' },
+  h2: { fontFamily: displayFont, fontWeight: 700, letterSpacing: '0.005em' },
+  h3: { fontFamily: displayFont, fontWeight: 700, letterSpacing: '0.01em' },
+  h4: { fontFamily: displayFont, fontWeight: 700, letterSpacing: '0.01em' },
+  h5: { fontFamily: displayFont, fontWeight: 600, letterSpacing: '0.01em' },
+  h6: { fontFamily: displayFont, fontWeight: 600, letterSpacing: '0.01em' },
   button: { fontWeight: 600, textTransform: 'none' },
 }
 

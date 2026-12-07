@@ -83,8 +83,8 @@ export default function HeroSection() {
               sx={{
                 fontSize: { xs: '3.2rem', sm: '4.4rem', md: 'clamp(4.4rem, 7vw, 6.6rem)' },
                 lineHeight: 0.92,
-                // Fonte pesada no 800: tracking menos negativo que o -0.045 antigo para as letras não encostarem.
-                letterSpacing: '-0.035em',
+                // Tungsten é condensada: tracking neutro, senão as letras encostam no peso do hero.
+                letterSpacing: '0.005em',
                 fontWeight: 800,
                 textWrap: 'balance',
               }}

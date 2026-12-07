@@ -5,12 +5,8 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { RouterProvider } from 'react-router'
 
-// Títulos: Switzer (arquivo local, ver styles/fonts.css).
+// Títulos: Tungsten. Corpo: DIN Next W1G. As duas são arquivos locais (ver styles/fonts.css).
 import './styles/fonts.css'
-// Corpo: Familjen Grotesk (400 texto, 500/600 botões e destaques).
-import '@fontsource/familjen-grotesk/400.css'
-import '@fontsource/familjen-grotesk/500.css'
-import '@fontsource/familjen-grotesk/600.css'
 
 import { router } from './app/routes'
 import { queryClient } from './lib/queryClient'

@@ -1,12 +1,47 @@
 /*
- * Switzer (Indian Type Foundry / Fontshare) não está no npm, então é servida pela pasta public/.
- * Um arquivo variável cobre todos os pesos (100–900): 600 subtítulos, 700 seções, 800 hero.
+ * Tungsten (Hoefler&Co) nos títulos e DIN Next W1G (Monotype) no texto: as duas são pagas e não estão
+ * no npm, então ficam na pasta public/ (com licença de uso na web).
  * Caminho absoluto (/fonts/...): o Vite não tenta resolver no build, só copia o public/ para o dist.
+ * Se um arquivo faltar, o navegador usa o fallback do tema (styles/theme.ts) sem quebrar a página.
  */
+
+/* Tungsten é condensada: o título fica alto e estreito. 600 nos subtítulos, 700 nas seções e no hero
+   (o hero pede 800; o arquivo Bold cobre de 700 a 900). */
 @font-face {
-  font-family: 'Switzer';
-  src: url('/fonts/switzer/Switzer-Variable.woff2') format('woff2');
-  font-weight: 100 900;
+  font-family: 'Tungsten';
+  src: url('/fonts/tungsten/Tungsten-Semibold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Tungsten';
+  src: url('/fonts/tungsten/Tungsten-Bold.woff2') format('woff2');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* DIN Next W1G ("W1G" = conjunto latino estendido, com todos os acentos do português).
+   400 texto, 500/600 botões e destaques, 700 negrito. */
+@font-face {
+  font-family: 'DIN Next W1G';
+  src: url('/fonts/din-next/DINNextW1G-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DIN Next W1G';
+  src: url('/fonts/din-next/DINNextW1G-Medium.woff2') format('woff2');
+  font-weight: 500 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DIN Next W1G';
+  src: url('/fonts/din-next/DINNextW1G-Bold.woff2') format('woff2');
+  font-weight: 700;
   font-style: normal;
   font-display: swap;
 }

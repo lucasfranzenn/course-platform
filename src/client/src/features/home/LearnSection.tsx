@@ -52,7 +52,7 @@ function FallingTopic({ topic, index }: { topic: Topic; index: number }) {
       <Typography
         variant="h3"
         component="h3"
-        sx={{ fontSize: { xs: '1.75rem', md: '2.6rem' }, lineHeight: 1, letterSpacing: '-0.035em', fontWeight: 700 }}
+        sx={{ fontSize: { xs: '1.75rem', md: '2.6rem' }, lineHeight: 1, letterSpacing: '0.01em', fontWeight: 700 }}
       >
         <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400, mr: 1.5, fontSize: '0.55em', verticalAlign: '0.35em' }}>
           {index + 1}
@@ -73,7 +73,7 @@ export default function LearnSection() {
       <Container maxWidth="lg">
         <Typography
           variant="h2"
-          sx={{ fontSize: { xs: '2.6rem', md: '4.2rem' }, lineHeight: 0.95, letterSpacing: '-0.04em', fontWeight: 700, maxWidth: '12ch' }}
+          sx={{ fontSize: { xs: '2.6rem', md: '4.2rem' }, lineHeight: 0.95, letterSpacing: '0.005em', fontWeight: 700, maxWidth: '12ch' }}
         >
           Do fundamento à rotina.
         </Typography>

@@ -62,7 +62,7 @@ export default function StatementSection() {
           sx={{
             fontSize: { xs: '2.7rem', sm: '3.6rem', md: '5.6rem' },
             lineHeight: 0.98,
-            letterSpacing: '-0.045em',
+            letterSpacing: '0',
             fontWeight: 700,
           }}
         >

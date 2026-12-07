@@ -29,7 +29,7 @@ export default function FaqSection() {
     <Box component="section" id="faq" sx={{ pt: { xs: 8, md: 10 }, pb: { xs: 12, md: 18 }, scrollMarginTop: 72 }}>
       {/* Coluna estreita e centralizada: depois de seções largas e assimétricas, a leitura desacelera aqui */}
       <Container maxWidth="md">
-        <Typography variant="h2" sx={{ fontSize: { xs: '2.2rem', md: '3rem' }, letterSpacing: '-0.035em', fontWeight: 700, mb: 5 }}>
+        <Typography variant="h2" sx={{ fontSize: { xs: '2.2rem', md: '3rem' }, letterSpacing: '0.005em', fontWeight: 700, mb: 5 }}>
           Dúvidas
         </Typography>
 
