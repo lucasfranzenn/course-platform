@@ -1,6 +1,7 @@
 using Course.Application.Abstractions;
 using Course.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Course.Application.Lessons;
 
@@ -8,16 +9,16 @@ namespace Course.Application.Lessons;
 // Todos carregam CourseId e ModuleId porque a aula só existe dentro de um módulo,
 // que só existe dentro de um curso (rota aninhada).
 public sealed record CreateLessonCommand(
-    int CourseId, int ModuleId, string Title, string Description, string VideoUrl) : IRequest<LessonResponse?>;
+    int CourseId, int ModuleId, string Title, string Description) : IRequest<LessonResponse?>;
 
 // A ordem não é editável por aqui (ainda não há endpoint de reordenar).
 public sealed record UpdateLessonCommand(
-    int CourseId, int ModuleId, int Id, string Title, string Description, string VideoUrl) : IRequest<LessonResponse?>;
+    int CourseId, int ModuleId, int Id, string Title, string Description) : IRequest<LessonResponse?>;
 
 public sealed record DeleteLessonCommand(int CourseId, int ModuleId, int Id) : IRequest<bool>;
 
 // Um handler por agregado: todas as escritas de aula ficam juntas.
-public sealed class LessonCommandHandler(IAppDbContext db) :
+public sealed class LessonCommandHandler(IAppDbContext db, IVideoStorage videos, ILogger<LessonCommandHandler> logger) :
     IRequestHandler<CreateLessonCommand, LessonResponse?>,
     IRequestHandler<UpdateLessonCommand, LessonResponse?>,
     IRequestHandler<DeleteLessonCommand, bool>
@@ -43,7 +44,6 @@ public sealed class LessonCommandHandler(IAppDbContext db) :
             ModuleId = command.ModuleId,
             Title = command.Title,
             Description = command.Description,
-            VideoUrl = command.VideoUrl,
             Order = lastOrder + 1
         };
 
@@ -62,7 +62,6 @@ public sealed class LessonCommandHandler(IAppDbContext db) :
 
         lesson.Title = command.Title;
         lesson.Description = command.Description;
-        lesson.VideoUrl = command.VideoUrl;
 
         await db.SaveChangesAsync(ct);
 
@@ -81,6 +80,8 @@ public sealed class LessonCommandHandler(IAppDbContext db) :
         await CloseOrderGapAsync(lesson.ModuleId, lesson.Order, ct);
 
         await db.SaveChangesAsync(ct);
+
+        await videos.TryDeleteVideosAsync([lesson.Id], logger, ct);
 
         return true;
     }

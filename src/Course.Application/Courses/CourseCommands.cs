@@ -1,4 +1,5 @@
 using Course.Application.Abstractions;
+using Course.Application.Lessons;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using CourseEntity = Course.Domain.Entities.Course;
@@ -18,7 +19,8 @@ public sealed record SetCoursePhotoCommand(int CourseId, Stream Content, string 
     : IRequest<CourseResponse?>;
 
 // Um handler por agregado: todas as escritas de curso ficam juntas.
-public sealed class CourseCommandHandler(IAppDbContext db, IPhotoService photos, ILogger<CourseCommandHandler> logger) :
+public sealed class CourseCommandHandler(
+    IAppDbContext db, IPhotoService photos, IVideoStorage videos, ILogger<CourseCommandHandler> logger) :
     IRequestHandler<CreateCourseCommand, CourseResponse>,
     IRequestHandler<UpdateCourseCommand, CourseResponse?>,
     IRequestHandler<DeleteCourseCommand, bool>,
@@ -62,11 +64,15 @@ public sealed class CourseCommandHandler(IAppDbContext db, IPhotoService photos,
         if (course is null)
             return false;
 
+        // Ids das aulas de todos os módulos ANTES de apagar (o cascade do banco leva módulos e aulas junto).
+        var lessonIds = await db.Lessons.Where(l => l.Module.CourseId == course.Id).Select(l => l.Id).ToListAsync(ct);
+
         db.Courses.Remove(course);
         await db.SaveChangesAsync(ct);
 
-        // Só apaga a foto depois que o curso saiu do banco: se o SaveChanges falhar, a capa continua válida.
+        // Só apaga foto e vídeos depois que o curso saiu do banco: se o SaveChanges falhar, continuam válidos.
         await TryDeletePhotoAsync(course.PhotoPublicId, ct);
+        await videos.TryDeleteVideosAsync(lessonIds, logger, ct);
 
         return true;
     }

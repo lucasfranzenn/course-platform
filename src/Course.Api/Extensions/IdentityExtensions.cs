@@ -64,7 +64,7 @@ public static class IdentityExtensions
         return services;
     }
 
-    // Quem pode ler as aulas (GET de /lessons), ou seja, quem recebe o VideoUrl.
+    // Quem pode ler as aulas e baixar os arquivos de vídeo delas (GETs de /lessons).
     // Aplicada com .RequireAuthorization(Policies.WatchLessons) no LessonEndpoints.
     private static void ConfigureWatchLessons(AuthorizationPolicyBuilder policy)
     {

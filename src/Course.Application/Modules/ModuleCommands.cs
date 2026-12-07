@@ -1,6 +1,8 @@
 using Course.Application.Abstractions;
+using Course.Application.Lessons;
 using Course.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Course.Application.Modules;
 
@@ -14,7 +16,7 @@ public sealed record UpdateModuleCommand(int CourseId, int Id, string Title) : I
 public sealed record DeleteModuleCommand(int CourseId, int Id) : IRequest<bool>;
 
 // Um handler por agregado: todas as escritas de módulo ficam juntas.
-public sealed class ModuleCommandHandler(IAppDbContext db) :
+public sealed class ModuleCommandHandler(IAppDbContext db, IVideoStorage videos, ILogger<ModuleCommandHandler> logger) :
     IRequestHandler<CreateModuleCommand, ModuleResponse?>,
     IRequestHandler<UpdateModuleCommand, ModuleResponse?>,
     IRequestHandler<DeleteModuleCommand, bool>
@@ -70,10 +72,15 @@ public sealed class ModuleCommandHandler(IAppDbContext db) :
         if (module is null)
             return false;
 
+        // Ids das aulas ANTES de apagar: o cascade do banco remove as aulas sem o EF ficar sabendo quais eram.
+        var lessonIds = await db.Lessons.Where(l => l.ModuleId == module.Id).Select(l => l.Id).ToListAsync(ct);
+
         db.Modules.Remove(module);
         await CloseOrderGapAsync(module.CourseId, module.Order, ct);
 
         await db.SaveChangesAsync(ct);
+
+        await videos.TryDeleteVideosAsync(lessonIds, logger, ct);
 
         return true;
     }

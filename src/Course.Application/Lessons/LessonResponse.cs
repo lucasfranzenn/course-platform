@@ -2,12 +2,13 @@ using Course.Domain.Entities;
 
 namespace Course.Application.Lessons;
 
+// Sem endereço de vídeo: o client monta a rota /lessons/{id}/video/master.m3u8,
+// e quem decide se toca é o endpoint de vídeo (com o cookie de quem pediu).
 public sealed record LessonResponse(
     int Id,
     int ModuleId,
     string Title,
     string Description,
-    string VideoUrl,
     int Order,
     DateTime CreatedAt);
 
@@ -15,5 +16,5 @@ public sealed record LessonResponse(
 public static class LessonMappings
 {
     public static LessonResponse ToResponse(this Lesson lesson) =>
-        new(lesson.Id, lesson.ModuleId, lesson.Title, lesson.Description, lesson.VideoUrl, lesson.Order, lesson.CreatedAt);
+        new(lesson.Id, lesson.ModuleId, lesson.Title, lesson.Description, lesson.Order, lesson.CreatedAt);
 }

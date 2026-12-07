@@ -4,6 +4,6 @@ namespace Course.Domain.Constants;
 // (Para Admin e Owner a policy tem o mesmo nome da role; ver IdentityExtensions.)
 public static class Policies
 {
-    // Quem pode ler as aulas (e portanto receber o VideoUrl).
+    // Quem pode ler as aulas e assistir aos vídeos delas.
     public const string WatchLessons = "WatchLessons";
 }

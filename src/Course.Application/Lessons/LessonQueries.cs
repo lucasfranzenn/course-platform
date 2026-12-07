@@ -32,4 +32,8 @@ public sealed class LessonQueries(IAppDbContext db)
             .Where(l => l.Id == id && l.ModuleId == moduleId && l.Module.CourseId == courseId)
             .Select(l => l.ToResponse())
             .FirstOrDefaultAsync(ct);
+
+    // Usado pelo endpoint de vídeo: só confere se a aula existe nesse módulo/curso, sem montar DTO.
+    public Task<bool> ExistsAsync(int courseId, int moduleId, int id, CancellationToken ct = default) =>
+        db.Lessons.AnyAsync(l => l.Id == id && l.ModuleId == moduleId && l.Module.CourseId == courseId, ct);
 }
