@@ -89,6 +89,7 @@ app.UseAuthorization();
 app.MapEndpoints<AccountEndpoints>();
 app.MapEndpoints<CourseEndpoints>();
 app.MapEndpoints<ModuleEndpoints>();
+app.MapEndpoints<LessonEndpoints>();
 app.MapEndpoints<AdminEndpoints>();
 app.MapEndpoints<PaymentEndpoints>();
 

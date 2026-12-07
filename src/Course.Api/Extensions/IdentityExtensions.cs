@@ -1,6 +1,7 @@
 using Course.Domain.Constants;
 using Course.Domain.Entities;
 using Course.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 
 namespace Course.Api.Extensions;
@@ -57,9 +58,20 @@ public static class IdentityExtensions
         // Policy usada nos endpoints de escrita: .RequireAuthorization(Roles.Admin)
         services.AddAuthorizationBuilder()
             .AddPolicy(Roles.Admin, policy => policy.RequireRole(Roles.Admin))
-            .AddPolicy(Roles.Owner, policy => policy.RequireRole(Roles.Owner));
+            .AddPolicy(Roles.Owner, policy => policy.RequireRole(Roles.Owner))
+            .AddPolicy(Policies.WatchLessons, ConfigureWatchLessons);
 
         return services;
+    }
+
+    // Quem pode ler as aulas (GET de /lessons), ou seja, quem recebe o VideoUrl.
+    // Aplicada com .RequireAuthorization(Policies.WatchLessons) no LessonEndpoints.
+    private static void ConfigureWatchLessons(AuthorizationPolicyBuilder policy)
+    {
+        // Qualquer role libera: Student (assinante) ou acima (Admin, Owner).
+        // Usuário sem role (logado, mas sem assinatura ativa) recebe 403; deslogado recebe 401.
+        // RequireRole com várias roles = basta ter UMA delas (é um OU, não um E).
+        policy.RequireRole(Roles.Student, Roles.Admin, Roles.Owner);
     }
 
     // Erros do Identity (senha fraca, e-mail repetido...) viram ValidationException,

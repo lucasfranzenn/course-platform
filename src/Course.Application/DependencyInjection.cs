@@ -1,5 +1,6 @@
 using Course.Application.Abstractions;
 using Course.Application.Courses;
+using Course.Application.Lessons;
 using Course.Application.Modules;
 using Course.Application.Payments;
 using FluentValidation;
@@ -14,6 +15,7 @@ public static class DependencyInjection
         // Leitura: classes de consulta injetadas direto no endpoint (sem mediator).
         services.AddScoped<CourseQueries>();
         services.AddScoped<ModuleQueries>();
+        services.AddScoped<LessonQueries>();
         services.AddScoped<PaymentQueries>();
 
         // Escrita: commands passam pelo mediator.
