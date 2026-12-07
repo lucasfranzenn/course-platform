@@ -36,9 +36,28 @@ function FallingTopic({ topic, index }: { topic: Topic; index: number }) {
       }}
       sx={{
         ml: { xs: `${index * 4}%`, md: `${index * 11}%` },
-        borderTop: 1,
-        borderLeft: 1,
-        borderColor: 'divider',
+        position: 'relative',
+        // O contorno do degrau, desenhado com pseudo-elementos (border não faz degradê por lado):
+        // ::before é o piso, uma linha cheia e grossa em tinta; ::after é o espelho, que desce mais fino
+        // e some no fim do tópico, para cada degrau "apoiar" no seguinte em vez de fechar uma caixa.
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: { xs: 3, md: 4 },
+          bgcolor: 'text.primary',
+        },
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          bottom: 0,
+          width: 2,
+          background: theme => `linear-gradient(${theme.palette.text.primary} 35%, transparent)`,
+        },
         pl: { xs: 2.5, md: 4 },
         pt: { xs: 3, md: 4 },
         pb: { xs: 4, md: 5 },
