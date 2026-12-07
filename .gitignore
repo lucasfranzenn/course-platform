@@ -492,3 +492,4 @@ src/client/.env.development
 src/Course.Api/appsettings.json
 
 src/Course.Api/wwwroot/
+src/client/public/fonts
