@@ -29,11 +29,11 @@ export default function FaqSection() {
     <Box component="section" id="faq" sx={{ pt: { xs: 8, md: 10 }, pb: { xs: 12, md: 18 }, scrollMarginTop: 72 }}>
       {/* Coluna estreita e centralizada: depois de seções largas e assimétricas, a leitura desacelera aqui */}
       <Container maxWidth="md">
-        <Typography variant="h2" sx={{ fontSize: { xs: '2.2rem', md: '3rem' }, letterSpacing: '-0.035em', fontWeight: 600, mb: 5 }}>
+        <Typography variant="h2" sx={{ fontSize: { xs: '2.2rem', md: '3rem' }, letterSpacing: '-0.035em', fontWeight: 700, mb: 5 }}>
           Dúvidas
         </Typography>
 
-        <Box sx={{ borderTop: '1px solid rgba(244, 241, 237, 0.16)' }}>
+        <Box sx={{ borderTop: 1, borderColor: 'divider' }}>
           {faqs.map(faq => (
             <Accordion
               key={faq.question}
@@ -44,7 +44,8 @@ export default function FaqSection() {
                 bgcolor: 'transparent',
                 backdropFilter: 'none',
                 border: 'none',
-                borderBottom: '1px solid rgba(244, 241, 237, 0.16)',
+                borderBottom: 1,
+                borderColor: 'divider',
                 '&::before': { display: 'none' },
               }}
             >
@@ -62,7 +63,7 @@ export default function FaqSection() {
                   '& .MuiAccordionSummary-expandIconWrapper.Mui-expanded': { transform: 'rotate(45deg)' },
                 }}
               >
-                <Typography component="h3" sx={{ fontFamily: theme => theme.typography.h1.fontFamily, fontWeight: 500, fontSize: { xs: '1.15rem', md: '1.35rem' } }}>
+                <Typography component="h3" sx={{ fontFamily: theme => theme.typography.h1.fontFamily, fontWeight: 600, fontSize: { xs: '1.15rem', md: '1.35rem' } }}>
                   {faq.question}
                 </Typography>
               </AccordionSummary>

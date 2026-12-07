@@ -1,0 +1,12 @@
+/*
+ * Switzer (Indian Type Foundry / Fontshare) não está no npm, então é servida pela pasta public/.
+ * Um arquivo variável cobre todos os pesos (100–900): 600 subtítulos, 700 seções, 800 hero.
+ * Caminho absoluto (/fonts/...): o Vite não tenta resolver no build, só copia o public/ para o dist.
+ */
+@font-face {
+  font-family: 'Switzer';
+  src: url('/fonts/switzer/Switzer-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}

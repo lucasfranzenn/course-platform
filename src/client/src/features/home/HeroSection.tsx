@@ -2,10 +2,11 @@ import { Box, Button, Container, Typography } from '@mui/material'
 import { motion, useReducedMotion } from 'motion/react'
 import { Link } from 'react-router'
 import { easeArray } from '../../styles/motion'
-import { chamfer } from '../../styles/surfaces'
+import { chamfer, grain, heroMosaic } from '../../styles/surfaces'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { plan } from './plan'
 import RankStairs from './RankStairs'
+import { tapeBand } from './tapeBand'
 
 // Entrada do texto: uma vez por visita (orçamento de "encanto" do hero).
 // A escada é o protagonista e anima por conta própria; o texto chega antes, rápido, para já poder ser lido.
@@ -25,7 +26,44 @@ export default function HeroSection() {
   const subscribeLabel = plan.monthlyPrice === null ? 'Assinar' : `Assinar por ${formatCurrency(plan.monthlyPrice)}/mês`
 
   return (
-    <Box component="section" id="inicio" sx={{ scrollMarginTop: 72, pt: { xs: 5, md: 8 }, pb: { xs: 8, md: 10 } }}>
+    <Box
+      component="section"
+      id="inicio"
+      sx={{
+        scrollMarginTop: 72,
+        pt: { xs: 5, md: 8 },
+        // Espaço de sempre (64/80px) + metade da faixa das fitas, que se sobrepõe ao fim do hero.
+        pb: { xs: `${64 + tapeBand.xs / 2}px`, md: `${80 + tapeBand.md / 2}px` },
+        // isolation: os fundos com zIndex -1 ficam atrás do conteúdo do hero, mas na frente do metal da página.
+        position: 'relative',
+        isolation: 'isolate',
+        // Mosaico low-poly (escuro → cinza médio) com o grão por cima, só no hero.
+        // Sobe por trás da navbar (que é sticky e de vidro) para não deixar uma linha reta embaixo dela,
+        // e termina reto embaixo, encostado no divisor de faixas.
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          inset: 0,
+          top: { xs: -56, sm: -64 },
+          zIndex: -1,
+          pointerEvents: 'none',
+          backgroundImage: `${grain.image}, ${heroMosaic}`,
+          backgroundSize: `${grain.size}, 100% 100%`,
+        },
+        // Vermelho pontual: um brilho atrás da escada, que o vidro dos degraus refrata.
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          zIndex: -1,
+          pointerEvents: 'none',
+          top: { xs: '32%', md: '18%' },
+          right: { xs: '-20%', md: '4%' },
+          width: { xs: '90vw', md: 'min(560px, 45vw)' },
+          aspectRatio: '1',
+          background: 'radial-gradient(closest-side, rgba(255, 70, 85, 0.2), rgba(255, 70, 85, 0.06) 55%, transparent)',
+        },
+      }}
+    >
       <Container maxWidth="lg">
         <Box
           sx={{
@@ -46,12 +84,17 @@ export default function HeroSection() {
               sx={{
                 fontSize: { xs: '3.2rem', sm: '4.4rem', md: 'clamp(4.4rem, 7vw, 6.6rem)' },
                 lineHeight: 0.92,
-                letterSpacing: '-0.045em',
-                fontWeight: 600,
+                // Fonte pesada no 800: tracking menos negativo que o -0.045 antigo para as letras não encostarem.
+                letterSpacing: '-0.035em',
+                fontWeight: 800,
                 textWrap: 'balance',
               }}
             >
-              Suba um degrau por vez.
+              Suba um degrau por vez
+              {/* O ponto final em vermelho: o detalhe pontual do título */}
+              <Box component="span" sx={{ color: 'primary.main' }}>
+                .
+              </Box>
             </Typography>
           </Box>
 
@@ -61,7 +104,8 @@ export default function HeroSection() {
               component={motion.p}
               {...enter(0.1)}
               color="text.secondary"
-              sx={{ fontSize: { xs: '1.05rem', md: '1.2rem' }, lineHeight: 1.6, mt: { xs: 0, md: 4 }, maxWidth: '38ch' }}
+              // Mais ar entre o título e o apoio (no desktop eles ficam colados na mesma coluna).
+              sx={{ fontSize: { xs: '1.05rem', md: '1.2rem' }, lineHeight: 1.7, mt: { xs: 0, md: 7 }, maxWidth: '40ch' }}
             >
               Cursos de Valorant com pros e ex-pros: fundamentos, mapas, agentes e uma rotina de treino que
               cabe no seu dia. Uma assinatura libera tudo.

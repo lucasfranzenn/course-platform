@@ -1,20 +1,40 @@
-import { createTheme } from '@mui/material/styles'
+import { createTheme, type ThemeOptions } from '@mui/material/styles'
 import { ease } from './motion'
+import { brushed, grain } from './surfaces'
 
-// fundo azul-noite, texto creme, acento lavanda, detalhe âmbar e cards de vidro fosco.
+// Grafite escovado, texto creme, vermelho de alto contraste nos detalhes e cards de vidro fosco.
+// O vermelho é raro de propósito: CTA, preço, foco. Se aparecer em tudo, deixa de chamar atenção.
 export const colors = {
-  background: '#0e1017',
-  glass: 'rgba(22, 26, 34, 0.58)',
+  background: '#141518',
+  glass: 'rgba(26, 27, 31, 0.6)',
   text: '#f4f1ed',
-  textSecondary: '#999fa9',
-  accent: '#a0b0f4',
-  onAccent: '#0f1223',
+  textSecondary: '#9c9ea3',
+  // Texto escuro sobre o vermelho: ~5.7:1 de contraste. Branco ficaria em ~3.3:1 (reprova no AA).
+  accent: '#ff4655',
+  onAccent: '#16080a',
   amber: '#f4ba87',
   divider: 'rgba(255, 255, 255, 0.07)',
 }
 
-const displayFont ='"Wix Madefor Display", ui-sans-serif, system-ui, sans-serif'
-const textFont = '"Wix Madefor Text", ui-sans-serif, system-ui, sans-serif'
+// Contraste tipográfico: título pesado e com caráter, corpo neutro e calmo.
+// Duas famílias diferentes (não só pesos diferentes) para o título não se confundir com o texto.
+const displayFont = '"Switzer", ui-sans-serif, system-ui, sans-serif'
+const textFont = '"Familjen Grotesk", ui-sans-serif, system-ui, sans-serif'
+
+// Compartilhado entre o tema escuro (hero, navbar, footer, outras páginas) e o tema papel (resto da home).
+// Raio pequeno e firme. Arredondar tudo é o padrão de todo site; aqui a forma marcante é o chanfro
+// (styles/surfaces.ts), usado só no que importa.
+const shape = { borderRadius: 6 }
+const typography: ThemeOptions['typography'] = {
+  fontFamily: textFont,
+  h1: { fontFamily: displayFont, fontWeight: 700, letterSpacing: '-0.025em' },
+  h2: { fontFamily: displayFont, fontWeight: 700, letterSpacing: '-0.025em' },
+  h3: { fontFamily: displayFont, fontWeight: 700, letterSpacing: '-0.02em' },
+  h4: { fontFamily: displayFont, fontWeight: 700, letterSpacing: '-0.02em' },
+  h5: { fontFamily: displayFont, fontWeight: 600 },
+  h6: { fontFamily: displayFont, fontWeight: 600 },
+  button: { fontWeight: 600, textTransform: 'none' },
+}
 
 export const theme = createTheme({
   palette: {
@@ -25,30 +45,38 @@ export const theme = createTheme({
     warning: { main: colors.amber },
     divider: colors.divider,
   },
-  // Raio pequeno e firme. Arredondar tudo é o padrão de todo site; aqui a forma marcante é o chanfro
-  // (styles/surfaces.ts), usado só no que importa.
-  shape: { borderRadius: 6 },
-  typography: {
-    fontFamily: textFont,
-    h1: { fontFamily: displayFont, fontWeight: 500, letterSpacing: '-0.022em' },
-    h2: { fontFamily: displayFont, fontWeight: 500, letterSpacing: '-0.022em' },
-    h3: { fontFamily: displayFont, fontWeight: 500, letterSpacing: '-0.02em' },
-    h4: { fontFamily: displayFont, fontWeight: 500, letterSpacing: '-0.02em' },
-    h5: { fontFamily: displayFont, fontWeight: 500 },
-    h6: { fontFamily: displayFont, fontWeight: 500 },
-    button: { fontWeight: 600, textTransform: 'none' },
-  },
+  shape,
+  typography,
   components: {
+    MuiContainer: {
+      styleOverrides: {
+        // O "quadro" da página: no desktop, os containers largos ocupam tudo com 15% de margem em cada lado
+        // (navbar, footer, seções da home, listagens). Os estreitos (xs/sm/md: login, perfil, FAQ, checkout)
+        // continuam estreitos de propósito, centralizados dentro desse quadro.
+        // No celular/tablet fica o padding padrão: 15% de 375px seria uma coluna de 260px.
+        // Porcentagem (e não vw): é relativa à largura da seção, então a barra de rolagem não entra na conta.
+        maxWidthLg: ({ theme }) => ({
+          [theme.breakpoints.up('md')]: { maxWidth: 'none', paddingLeft: '15%', paddingRight: '15%' },
+        }),
+      },
+    },
     MuiCssBaseline: {
       styleOverrides: {
         body: {
           minHeight: '100vh',
-          // "Pôr do sol" atrás de tudo: brilho âmbar no topo sumindo no azul-noite.
-          background: `
-            radial-gradient(120% 60% at 50% -10%, rgba(244, 186, 135, 0.22), transparent 60%),
-            radial-gradient(80% 50% at 85% 0%, rgba(160, 176, 244, 0.14), transparent 70%),
-            ${colors.background}`,
-          backgroundAttachment: 'fixed',
+          backgroundColor: colors.background,
+          // Chapa de metal escovado + grão numa camada fixa atrás de tudo.
+          // Pseudo-elemento fixo em vez de background-attachment: fixed, que obriga o navegador
+          // a repintar o fundo a cada quadro de rolagem.
+          '&::before': {
+            content: '""',
+            position: 'fixed',
+            inset: 0,
+            zIndex: -1,
+            pointerEvents: 'none',
+            backgroundImage: `${grain.image}, ${brushed.image}, ${brushed.sheen}`,
+            backgroundSize: `${grain.size}, ${brushed.size}, 100% 100%, 100% 100%`,
+          },
         },
       },
     },
@@ -84,11 +112,41 @@ export const theme = createTheme({
         root: {
           border: 'none',
           // Navbar de vidro: o conteúdo passa por baixo dela, como as barras do iOS.
-          backgroundColor: 'rgba(14, 16, 23, 0.45)',
+          // Mais opaca que antes: quando o conteúdo rolado por baixo é o papel claro, o texto creme continua legível.
+          backgroundColor: 'rgba(20, 21, 24, 0.72)',
           backdropFilter: 'blur(20px) saturate(1.8)',
           boxShadow: 'inset 0 -1px 0 rgba(255, 255, 255, 0.07)',
         },
       },
     },
+  },
+})
+
+/**
+ * Tema "papel": o resto da home depois do hero (fundo off-white #FFF6EA com textura de rascunho).
+ * Texto quase preto e quente, vermelho mais fechado que o do hero: o #ff4655 sobre creme fica com
+ * contraste baixo; o #e0243a com texto branco passa no AA (~4.7:1).
+ */
+export const paperColors = {
+  background: '#FFF6EA',
+  text: '#1b1916',
+  textSecondary: '#5f5850',
+  accent: '#e0243a',
+  divider: 'rgba(27, 25, 22, 0.14)',
+}
+
+export const paperTheme = createTheme({
+  palette: {
+    mode: 'light',
+    background: { default: paperColors.background, paper: '#fffaf3' },
+    text: { primary: paperColors.text, secondary: paperColors.textSecondary },
+    primary: { main: paperColors.accent, contrastText: '#ffffff' },
+    divider: paperColors.divider,
+  },
+  shape,
+  typography,
+  components: {
+    MuiButton: theme.components?.MuiButton,
+    MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
   },
 })
