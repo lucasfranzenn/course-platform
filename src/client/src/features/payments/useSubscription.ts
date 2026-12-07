@@ -12,9 +12,11 @@ export const paymentKeys = {
 }
 
 // Assinatura do usuário logado. 404 não é erro aqui: significa "nunca assinou" e vira null.
+// userId vazio (ninguém logado): a query nem roda, porque a API responderia 401.
 export function useSubscription(userId: string) {
   return useQuery({
     queryKey: paymentKeys.subscription(userId),
+    enabled: !!userId,
     queryFn: async () => {
       try {
         const response = await agent.get<Subscription>('/payments/subscription')
