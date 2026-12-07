@@ -35,6 +35,19 @@ const columnWidth = 100 / COUNT
 const RISER = 9 // altura de cada degrau (espelho), em % da escada
 const stepHeight = (step: number) => 12 + step * RISER // 12% (Ferro) até 84% (Radiante)
 
+// --- 3D ---
+// A escada é um bloco de largura W e altura 0,8 W (aspect-ratio abaixo). As medidas em profundidade (eixo Z)
+// não podem ser em %, então usam cqw: 1cqw = 1% da largura do container da escada (container-type no wrapper).
+const ASPECT = 0.8
+// % da altura da escada → cqw (para medidas verticais que precisam ser iguais em todos os degraus).
+const heightCqw = (percent: number) => percent * ASPECT
+// Profundidade de cada degrau (o piso, do "focinho" até a parede do fundo).
+const DEPTH = 15 // cqw
+// Ângulo de câmera de repouso: um pouco de cima (vê o piso) e um pouco da esquerda (vê os espelhos,
+// as faces que dão para quem sobe). O mouse soma/subtrai em cima disso.
+const BASE_TILT_X = -16 // negativo = o topo da cena vem para a frente = câmera olhando de cima
+const BASE_TILT_Y = 24 // positivo = o lado esquerdo vem para a frente
+
 // Intervalo entre um degrau e o próximo: o Ferro sobe ao abrir a página e,
 // a cada 0,8s, o elo seguinte sobe do mesmo jeito. A escada fica pronta em ~7s.
 const STEP_INTERVAL = 0.8
@@ -50,20 +63,50 @@ const hopDuration = (step: number) => (step === LAST - 1 ? 0.6 : 0.45)
 const jettX = (step: number) => `${step * columnWidth}%`
 const jettY = (step: number) => `${-(stepHeight(step) - stepHeight(0))}%`
 
-// Altura da faixa colorida (o espelho do degrau) em % da altura da coluna desse degrau.
-const band = (step: number) => (step === 0 ? 100 : (RISER / stepHeight(step)) * 100)
+// Altura da faixa do ícone na frente do degrau (o "espelho" visto de lado), em cqw.
+// O Ferro não tem degrau embaixo, então a faixa dele é o bloco inteiro.
+const bandCqw = (step: number) => heightCqw(step === 0 ? stepHeight(0) : RISER)
 
-// Cor do elo com transparência, para o vidro de cada degrau.
-function tint(hex: string, alpha: number) {
-  const value = parseInt(hex.slice(1), 16)
-  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`
-}
+type Face = 'top' | 'front' | 'left' | 'right'
 
 /**
- * Peça central do hero: uma escada vista de lado (degraus com piso saliente, como uma escada de verdade),
- * em que cada degrau é um elo. Ao abrir o site os degraus sobem do chão um por vez, já coloridos,
- * e a Jett vai subindo degrau por degrau conforme eles aparecem.
- * Depois disso, a escada inclina de leve seguindo o mouse e afunda devagar ao rolar a página.
+ * Cor de cada face do degrau, a partir da cor do elo. É isto que faz o bloco "ler" como 3D:
+ * faces com a mesma cor se fundem numa mancha só, mesmo com a perspectiva certa.
+ *
+ * Luz vindo de cima e da esquerda, do mesmo lado da câmera (BASE_TILT_X/Y):
+ * - 'top'   → o piso, de frente para a luz: a face mais clara
+ * - 'left'  → o espelho, a face que dá para quem sobe: clara, mas menos que o piso
+ * - 'front' → a frente (onde fica o ícone): pega a luz de raspão, fica um pouco abaixo da cor do elo
+ * - 'right' → só a lateral direita do Radiante aparece; de costas para a luz, a mais escura
+ * O ícone fica na frente, então ela não pode escurecer muito, senão o ícone some.
+ * O piso não passa de ~40% de branco, senão Ferro e Prata ficam iguais vistos de cima.
+ */
+function faceColor(hex: string, face: Face): string {
+  switch (face) {
+    case 'top':
+      return `color-mix(in srgb, ${hex} 62%, white)`
+    case 'left':
+      return `color-mix(in srgb, ${hex} 78%, white)`
+    case 'front':
+      return `color-mix(in srgb, ${hex} 85%, black)`
+    case 'right':
+      return `color-mix(in srgb, ${hex} 55%, black)`
+  }
+}
+
+// Estilo comum de toda face: plana, posicionada no bloco e girada para o lugar.
+const faceBase = {
+  position: 'absolute',
+  // Com "reduzir movimento" o degrau aparece em fade; a opacidade vai em cada face (folha da árvore 3D),
+  // porque opacity < 1 no bloco "achataria" o 3D dele.
+  opacity: 'var(--reveal, 1)',
+} as const
+
+/**
+ * Peça central do hero: uma escada 3D em que cada degrau é um elo. Cada degrau é um bloco de CSS 3D
+ * (frente, piso, espelho), numa cena com perspectiva vista de cima e da esquerda.
+ * Ao abrir o site os degraus crescem do chão um por vez e a Jett vai subindo conforme eles aparecem.
+ * Depois disso, a câmera gira de leve seguindo o mouse e a escada afunda devagar ao rolar a página.
  * Decorativa (aria-hidden): o texto do hero já diz tudo para leitores de tela.
  */
 function Stairs() {
@@ -72,9 +115,9 @@ function Stairs() {
   const pointer = usePointer()
   const { scrollY } = useScroll()
 
-  // Inclinação 3D pelo mouse (já suavizada por spring no usePointer).
-  const rotateY = useTransform(pointer.x, [-1, 1], [-9, 9])
-  const rotateX = useTransform(pointer.y, [-1, 1], [7, -7])
+  // Giro da câmera pelo mouse (já suavizado por spring no usePointer), em volta do ângulo de repouso.
+  const rotateY = useTransform(pointer.x, [-1, 1], [BASE_TILT_Y - 12, BASE_TILT_Y + 10])
+  const rotateX = useTransform(pointer.y, [-1, 1], [BASE_TILT_X - 6, BASE_TILT_X + 6])
   // Rolando, a escada fica um pouco para trás do texto: paralaxe leve.
   const sink = useTransform(scrollY, [0, 800], reduce ? [0, 0] : [0, 120])
 
@@ -89,8 +132,10 @@ function Stairs() {
       new Promise(resolve => setTimeout(resolve, Math.max(0, second * 1000 - (performance.now() - startedAt))))
 
     async function climb() {
-      // Sobe do chão junto com o Ferro (mesma spring), já em cima dele.
-      await animate('[data-jett-layer]', { y: ['32%', jettY(0)] }, rise)
+      // Sobe do chão junto com o Ferro (mesma spring), já em cima dele. Começa com os pés no chão,
+      // então aparece em fade rápido para não ficar "parada no chão" antes do degrau crescer.
+      animate('[data-jett]', { opacity: [0, 1] }, { duration: 0.25 })
+      await animate('[data-jett-layer]', { y: [`${stepHeight(0)}%`, jettY(0)] }, rise)
 
       for (let step = 0; step < LAST; step++) {
         await until((step + 1) * STEP_INTERVAL + HOP_LEAD)
@@ -142,104 +187,176 @@ function Stairs() {
   }, [animate, reduce])
 
   return (
-    <Box aria-hidden sx={{ perspective: '1200px', width: '100%', maxWidth: 620, mx: 'auto' }}>
+    <Box
+      ref={scope}
+      aria-hidden
+      sx={{
+        position: 'relative',
+        perspective: '1400px',
+        // Centro da câmera um pouco acima do meio: a escada é vista de cima.
+        perspectiveOrigin: '50% 35%',
+        width: '100%',
+        maxWidth: 620,
+        mx: 'auto',
+        // Faz o cqw (das profundidades) ser medido na largura da escada, não da janela.
+        containerType: 'inline-size',
+      }}
+    >
       <motion.div style={{ rotateX, rotateY, y: sink, transformStyle: 'preserve-3d' }}>
         <Box
-          ref={scope}
           sx={{
             position: 'relative',
-            aspectRatio: '1 / 0.8',
-            // O "chão": corta só o que fica abaixo da base (em cima e dos lados sobra espaço
-            // para o piso saliente e para a Jett). É daqui que os degraus nascem.
-            clipPath: 'inset(-40% -8% 0 -8%)',
-            // Linha do chão, para os degraus terem onde "apoiar".
-            '&::after': {
-              content: '""',
-              position: 'absolute',
-              left: '-6%',
-              right: 0,
-              bottom: 0,
-              height: '2px',
-              background: 'linear-gradient(90deg, transparent, rgba(244, 241, 237, 0.25) 12%)',
-            },
+            aspectRatio: `1 / ${ASPECT}`,
+            // preserve-3d em toda a cadeia até as faces. Nada aqui pode ter clip-path, overflow, filter
+            // ou opacity: qualquer um deles "achata" os filhos de volta para 2D.
+            transformStyle: 'preserve-3d',
           }}
         >
-          {ranks.map((rank, step) => (
-            <Box
-              key={rank.name}
-              component={motion.div}
-              // Cada degrau nasce debaixo do chão e sobe até o lugar (spring sem quique).
-              // 125% (e não 100%) para o piso saliente também começar escondido abaixo do chão.
-              // Com "reduzir movimento" ele não se desloca: é revelado de baixo para cima (clip-path), parado no lugar.
-              initial={reduce ? { clipPath: 'inset(100% -20% 0% -20%)' } : { y: '125%' }}
-              animate={reduce ? { clipPath: 'inset(-30% -20% 0% -20%)' } : { y: '0%' }}
-              transition={
-                reduce ? { duration: 0.6, ease: easeArray.out, delay: step * STEP_INTERVAL } : { ...rise, delay: step * STEP_INTERVAL }
-              }
-              sx={{
-                position: 'absolute',
-                bottom: 0,
-                left: `${step * columnWidth}%`,
-                width: `calc(${columnWidth}% + 1px)`,
-                height: `${stepHeight(step)}%`,
-                // O degrau inteiro em vidro tingido com a cor do elo: mais forte em cima, um pouco mais escuro perto do chão.
-                background: `linear-gradient(180deg, ${tint(rank.color, 0.7)} 0%, ${tint(rank.color, 0.5)} 45%, ${tint(rank.color, 0.32)} 100%)`,
-                backdropFilter: 'blur(14px) saturate(1.6)',
-                WebkitBackdropFilter: 'blur(14px) saturate(1.6)',
-                // Sombra fina à esquerda: separa um degrau do outro sem precisar de borda.
-                boxShadow: 'inset 1px 0 0 rgba(255, 255, 255, 0.12), inset 6px 0 10px -6px rgba(0, 0, 0, 0.35)',
-                '@media (prefers-reduced-transparency: reduce)': {
-                  background: tint(rank.color, 0.6),
-                  backdropFilter: 'none',
-                  WebkitBackdropFilter: 'none',
-                },
-              }}
-            >
-              {/* Piso do degrau: uma laje mais clara que avança um pouco para a esquerda,
-                  como o "focinho" de um degrau de verdade. É o que faz ler "escada" de lado. */}
+          {/* Chão: um plano deitado na base da escada, só com a sombra de contato. 1px abaixo da base
+              para não disputar pixel com o piso dos degraus enquanto eles ainda têm altura ~0. */}
+          <Box
+            sx={{
+              position: 'absolute',
+              left: '-10%',
+              right: '-6%',
+              bottom: 0,
+              height: `${DEPTH * 2.2}cqw`,
+              transform: 'translateY(calc(50% + 1px)) rotateX(90deg)',
+              background:
+                'radial-gradient(ellipse 60% 50% at 62% 50%, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.2) 55%, transparent 75%)',
+            }}
+          />
+
+          {ranks.map((rank, step) => {
+            const height = `${stepHeight(step)}%`
+            return (
               <Box
+                key={rank.name}
+                component={motion.div}
+                // Cada degrau cresce do chão até a altura dele (spring sem quique): o piso sobe, a base fica.
+                // Anima a altura (e não um scaleY) para o ícone não esticar no caminho.
+                // Com altura 0 o piso ficaria deitado no chão antes da vez dele: --reveal só o acende quando ele
+                // começa a subir. Com "reduzir movimento" ele já nasce na altura certa e só aparece em fade.
+                initial={{ height: reduce ? height : '0%', '--reveal': 0 }}
+                animate={{ height, '--reveal': 1 }}
+                transition={
+                  reduce
+                    ? { duration: 0.6, ease: easeArray.out, delay: step * STEP_INTERVAL }
+                    : { ...rise, delay: step * STEP_INTERVAL, '--reveal': { duration: 0.12, delay: step * STEP_INTERVAL } }
+                }
                 sx={{
                   position: 'absolute',
-                  bottom: '100%',
-                  left: '-16%',
-                  right: 0,
-                  height: { xs: 6, md: 10 },
-                  background: `linear-gradient(180deg, color-mix(in srgb, ${rank.color} 45%, white), color-mix(in srgb, ${rank.color} 75%, white))`,
-                  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)',
+                  bottom: 0,
+                  left: `${step * columnWidth}%`,
+                  width: `${columnWidth}%`,
+                  transformStyle: 'preserve-3d',
                 }}
-              />
+              >
+                {/* Frente (a escada vista de lado): o ícone do elo fica aqui, preso ao topo, e sobe junto com o piso.
+                    overflow: hidden pode aqui porque a face é uma folha, não tem filhos 3D. */}
+                <Box
+                  sx={{
+                    ...faceBase,
+                    inset: 0,
+                    overflow: 'hidden',
+                    transform: `translateZ(${DEPTH / 2}cqw)`,
+                    background: `linear-gradient(180deg, ${faceColor(rank.color, 'front')}, color-mix(in srgb, ${faceColor(rank.color, 'front')} 70%, black))`,
+                    // Fio de luz na quina com o piso: marca a aresta mesmo de frente.
+                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.4)',
+                  }}
+                >
+                  <Box
+                    component="img"
+                    src={rank.icon}
+                    alt=""
+                    width={256}
+                    height={256}
+                    sx={{
+                      position: 'absolute',
+                      top: `${bandCqw(step) / 2}cqw`,
+                      left: '50%',
+                      height: `min(${bandCqw(step) * 0.75}cqw, 44px)`,
+                      width: 'auto',
+                      aspectRatio: '1',
+                      objectFit: 'contain',
+                      transform: 'translate(-50%, -50%)',
+                      // O Radiante, onde a subida termina, ganha o único brilho da escada.
+                      filter: step === LAST ? 'drop-shadow(0 0 12px rgba(227, 187, 104, 0.6))' : 'none',
+                    }}
+                  />
+                </Box>
 
-              {/* Ícone do elo, já colorido: sobe junto com o degrau. */}
-              <Box
-                component="img"
-                src={rank.icon}
-                alt=""
-                width={256}
-                height={256}
-                sx={{
-                  position: 'absolute',
-                  // Centralizado na faixa colorida (o espelho do degrau), que tem RISER% da altura da escada.
-                  top: `${band(step) / 2}%`,
-                  left: '50%',
-                  height: step === 0 ? '62%' : `${band(step) * 0.78}%`,
-                  maxHeight: 44,
-                  width: 'auto',
-                  aspectRatio: '1',
-                  objectFit: 'contain',
-                  transform: 'translate(-50%, -42%)',
-                  // O Radiante, onde a subida termina, ganha o único brilho da escada.
-                  filter: step === LAST ? 'drop-shadow(0 0 12px rgba(227, 187, 104, 0.6))' : 'none',
-                }}
-              />
-            </Box>
-          ))}
+                {/* Piso: deitado no topo do bloco, do focinho até o fundo. */}
+                <Box
+                  sx={{
+                    ...faceBase,
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: `${DEPTH}cqw`,
+                    transform: 'translateY(-50%) rotateX(90deg)',
+                    background: faceColor(rank.color, 'top'),
+                    // Quina da frente mais clara: o "focinho" do degrau.
+                    boxShadow: 'inset 0 -2px 0 rgba(255, 255, 255, 0.35)',
+                  }}
+                />
 
+                {/* Espelho (lateral esquerda): a face que encara quem sobe. A parte de baixo fica escondida
+                    atrás do degrau anterior; só aparece o pedaço que passa da altura dele. */}
+                <Box
+                  sx={{
+                    ...faceBase,
+                    top: 0,
+                    left: 0,
+                    width: `${DEPTH}cqw`,
+                    height: '100%',
+                    transform: 'translateX(-50%) rotateY(-90deg)',
+                    background: faceColor(rank.color, 'left'),
+                  }}
+                />
+
+                {/* Lateral direita: só a do Radiante aparece (as outras ficam coladas no degrau seguinte,
+                    e duas faces no mesmo plano piscariam disputando o pixel). */}
+                {step === LAST && (
+                  <Box
+                    sx={{
+                      ...faceBase,
+                      top: 0,
+                      right: 0,
+                      width: `${DEPTH}cqw`,
+                      height: '100%',
+                      transform: 'translateX(50%) rotateY(90deg)',
+                      background: faceColor(rank.color, 'right'),
+                    }}
+                  />
+                )}
+              </Box>
+            )
+          })}
+        </Box>
+      </motion.div>
+
+      {/* A Jett fica numa cena 3D própria, com a mesma câmera, por cima da escada. Na mesma cena, o Chrome
+          ordena por profundidade cada face e o plano dela (do tamanho da escada inteira, porque o pulo é em %)
+          e às vezes a esconde atrás dos espelhos. Como ela está num plano à frente de toda face da escada,
+          desenhá-la por último dá o mesmo resultado, sem depender dessa ordenação. */}
+      <motion.div
+        style={{ rotateX, rotateY, y: sink, transformStyle: 'preserve-3d', position: 'absolute', inset: 0, pointerEvents: 'none' }}
+      >
+        {/* Plano da Jett: logo à frente das faces da frente. Os pés ficam na quina do piso (o focinho). */}
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            transform: `translateZ(calc(${DEPTH / 2}cqw + 2px))`,
+          }}
+        >
           {/* Camada da Jett: tem o tamanho da escada, então mover x/y em % = mover em % da escada. */}
           <Box
             component={motion.div}
             data-jett-layer
-            style={reduce ? undefined : { y: '32%' }}
-            sx={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+            style={reduce ? undefined : { y: `${stepHeight(0)}%` }}
+            sx={{ position: 'absolute', inset: 0 }}
           >
             <Box
               component={motion.img}
@@ -249,13 +366,13 @@ function Stairs() {
               width={360}
               height={351}
               // x: -50% pelo Motion (e não por CSS) para compor com o scale do pulo; origem nos pés.
-              style={{ x: '-50%', originY: 1, ...(reduce ? { opacity: 0 } : {}) }}
+              style={{ x: '-50%', originY: 1, opacity: 0 }}
               sx={{
                 position: 'absolute',
                 // Pés em cima do piso do Ferro, um pouco à esquerda do centro do degrau:
                 // assim ela não cobre o ícone do degrau seguinte.
                 left: `${columnWidth * 0.42}%`,
-                bottom: `calc(${stepHeight(0)}% + 4px)`,
+                bottom: `${stepHeight(0)}%`,
                 width: '16%',
                 height: 'auto',
                 filter: 'drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45))',
