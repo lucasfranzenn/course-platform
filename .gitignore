@@ -490,3 +490,5 @@ $RECYCLE.BIN/
 .vscode/settings.json
 src/client/.env.development
 src/Course.Api/appsettings.json
+
+src/Course.Api/wwwroot/
