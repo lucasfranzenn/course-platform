@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import agent from '../../lib/agent'
+import { getProblem } from '../../lib/problemDetails'
 import type { CourseSchema } from '../../schemas/courseSchemas'
 import type { Course } from '../../types/course'
 
 // Chaves das queries de cursos num lugar só, para invalidar depois (criar/editar/excluir).
+// detail começa com all: invalidar ['courses'] também invalida cada curso aberto.
 export const courseKeys = {
   all: ['courses'] as const,
+  detail: (id: number) => [...courseKeys.all, id] as const,
 }
 
 export function useCourses() {
@@ -15,6 +18,25 @@ export function useCourses() {
       const response = await agent.get<Course[]>('/courses')
       return response.data
     },
+  })
+}
+
+// Um curso só (página do curso).
+export function useCourse(id: number) {
+  const queryClient = useQueryClient()
+
+  return useQuery({
+    queryKey: courseKeys.detail(id),
+    queryFn: async () => {
+      const response = await agent.get<Course>(`/courses/${id}`)
+      return response.data
+    },
+    enabled: id > 0,
+    // Vindo do catálogo, o curso já está no cache da lista: título e capa aparecem na hora
+    // e a busca individual só confirma em segundo plano.
+    placeholderData: () => queryClient.getQueryData<Course[]>(courseKeys.all)?.find(course => course.id === id),
+    // 404 não melhora tentando de novo.
+    retry: (failureCount, error) => getProblem(error)?.status !== 404 && failureCount < 1,
   })
 }
 
