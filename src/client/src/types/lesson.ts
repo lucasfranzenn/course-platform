@@ -12,4 +12,7 @@ export type Lesson = {
   order: number // começa em 1 dentro do módulo e não tem buracos (a API renumera ao excluir)
   videoStatus: VideoStatus
   createdAt: string // DateTime chega como string ISO 8601 no JSON
+  // 0 a 100 enquanto o servidor converte. null quando não está convertendo agora
+  // (com videoStatus 'Processing', null = ainda na fila, esperando outro vídeo terminar).
+  videoProgress: number | null
 }

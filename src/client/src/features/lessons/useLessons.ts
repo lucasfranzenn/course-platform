@@ -46,9 +46,9 @@ export function useCourseLessons(courseId: number, modules: Module[] | undefined
   })
 }
 
-// Enquanto alguma aula do módulo estiver convertendo, pergunta de novo a cada 5s.
+// Enquanto alguma aula do módulo estiver convertendo, pergunta de novo a cada 2s (traz a porcentagem nova).
 // Quando todas saem de Processing (Ready ou Failed), para de perguntar sozinho.
-const PROCESSING_POLL_MS = 5000
+const PROCESSING_POLL_MS = 2000
 
 // Aulas de um módulo (página de conteúdo do admin).
 export function useModuleLessons(courseId: number, moduleId: number) {
@@ -103,31 +103,4 @@ export function useDeleteLesson(courseId: number, moduleId: number) {
   })
 }
 
-type UploadVideoArgs = {
-  lessonId: number
-  file: File
-  // 0 a 1, chamado conforme os bytes saem do navegador.
-  onProgress: (fraction: number) => void
-  signal: AbortSignal
-}
-
-// Envia o .mp4. A API responde 202 assim que o arquivo chega; a conversão roda depois, no servidor,
-// e a lista acompanha pelo videoStatus (Processing -> Ready/Failed) com o polling do useModuleLessons.
-export function useUploadLessonVideo(courseId: number, moduleId: number) {
-  const invalidate = useInvalidateLessons(courseId, moduleId)
-
-  return useMutation({
-    mutationFn: async ({ lessonId, file, onProgress, signal }: UploadVideoArgs) => {
-      // O corpo é o próprio arquivo, sem multipart. Content-Type fixo: o file.type pode vir vazio.
-      const response = await agent.put<Lesson>(`/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}/video`, file, {
-        headers: { 'Content-Type': 'video/mp4' },
-        onUploadProgress: event => {
-          if (event.total) onProgress(event.loaded / event.total)
-        },
-        signal,
-      })
-      return response.data
-    },
-    onSuccess: invalidate,
-  })
-}
+// O envio do vídeo fica em videoUploads.ts: ele precisa continuar depois que o dialog fecha.

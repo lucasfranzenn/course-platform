@@ -1,0 +1,123 @@
+name: CI
+
+# Roda em todo push, de qualquer branch. Num PR, o GitHub mostra os checks do último
+# commit da branch, então não precisa de um gatilho "pull_request" separado (evita rodar duas vezes).
+on:
+  push:
+  workflow_dispatch: # botão "Run workflow" na aba Actions
+
+# Push novo na mesma branch cancela a execução anterior, que já ficou velha.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: API (.NET) - build e testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Restore
+        run: dotnet restore Course.slnx
+
+      - name: Build
+        run: dotnet build Course.slnx --configuration Release --no-restore
+
+      # Os testes usam SQLite em memória e um Stripe fake: não precisam de banco nem de chaves.
+      - name: Testes
+        run: dotnet test Course.slnx --configuration Release --no-build --verbosity normal
+
+  frontend:
+    name: Client (React) - lint e build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/client
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/client/package-lock.json
+
+      # npm ci instala exatamente o que está no package-lock.json (e falha se ele estiver desatualizado).
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      # tsc -b (checagem de tipos) + vite build.
+      - name: Build
+        run: npm run build
+
+  docker:
+    name: Docker - imagem ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    # Só gasta tempo montando as imagens se o código já passou nos outros dois jobs.
+    needs: [backend, frontend]
+    permissions:
+      contents: read
+      packages: write # publicar no GitHub Container Registry (ghcr.io)
+    strategy:
+      matrix:
+        include:
+          - image: api
+            context: .
+            dockerfile: src/Course.Api/Dockerfile
+          - image: client
+            context: src/client
+            dockerfile: src/client/Dockerfile
+    env:
+      # Push só na main: nas outras branches a imagem é montada só para provar que o Dockerfile funciona.
+      PUBLISH: ${{ github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      # O GITHUB_TOKEN é criado pelo próprio GitHub a cada execução: não precisa cadastrar segredo.
+      - name: Login no ghcr.io
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Gera as tags: "latest" e o hash curto do commit (sha-abc1234), para poder voltar a uma versão antiga.
+      - name: Tags da imagem
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.image }}
+          tags: |
+            type=raw,value=latest
+            type=sha
+
+      - name: Build${{ github.ref == 'refs/heads/main' && ' e push' || '' }}
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Só o client usa (os VITE_ entram no bundle no build). A chave publicável do Stripe é pública,
+          # então fica em "variables" do repositório, não em "secrets".
+          build-args: |
+            VITE_APP_NAME=${{ vars.VITE_APP_NAME || 'Legacy Academy GG' }}
+            VITE_STRIPE_PUBLISHABLE_KEY=${{ vars.STRIPE_PUBLISHABLE_KEY }}
+          # Cache das camadas entre execuções (restore do .NET e npm ci não repetem à toa).
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max

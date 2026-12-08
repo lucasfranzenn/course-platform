@@ -11,7 +11,10 @@ public sealed record LessonResponse(
     string Description,
     int Order,
     string VideoStatus, // "None", "Processing", "Ready" ou "Failed" (texto, como o Status da assinatura)
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    // 0 a 100 enquanto o ffmpeg converte. Null quando não está convertendo agora
+    // (Processing com null = ainda na fila, esperando outro vídeo terminar).
+    int? VideoProgress = null);
 
 // Mapeamento manual: entidade -> DTO de resposta.
 public static class LessonMappings

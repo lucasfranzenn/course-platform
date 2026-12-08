@@ -33,6 +33,8 @@ public static class DependencyInjection
         services.AddSingleton<IVideoStorage, LocalVideoStorage>();
         services.AddSingleton<IVideoProcessor, FfmpegVideoProcessor>();
         services.AddSingleton<IVideoJobQueue, VideoJobQueue>();
+        // Também singleton: o worker grava o progresso e as consultas das aulas leem o mesmo objeto.
+        services.AddSingleton<IVideoConversionProgress, VideoConversionProgress>();
 
         return services;
     }

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using Course.Application.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -47,7 +48,7 @@ public sealed class FfmpegVideoProcessor(VideoPaths paths, IOptions<VideoStorage
         return path;
     }
 
-    public async Task ProcessAsync(int lessonId, string uploadPath, CancellationToken ct = default)
+    public async Task ProcessAsync(int lessonId, string uploadPath, Action<double>? onProgress = null, CancellationToken ct = default)
     {
         // Converte numa pasta de trabalho ao lado da final. Só no fim ela vira lessons/{id}:
         // quem estiver assistindo o vídeo antigo não pega arquivos pela metade.
@@ -59,7 +60,21 @@ public sealed class FfmpegVideoProcessor(VideoPaths paths, IOptions<VideoStorage
 
             var sourceHeight = await ProbeHeightAsync(uploadPath, ct);
             var hasAudio = await HasAudioAsync(uploadPath, ct);
-            await RunAsync(Ffmpeg, BuildFfmpegArgs(uploadPath, workDir, sourceHeight, hasAudio), ct);
+            var duration = await ProbeDurationSecondsAsync(uploadPath, ct);
+
+            // Com -progress pipe:1 o ffmpeg escreve na saída padrão, a cada ~0,5s, linhas "chave=valor".
+            // out_time_us = até que ponto do vídeo (em microssegundos) ele já converteu; dividido pela duração, vira a fração.
+            // Variáveis de padrão (report, seconds): dentro da lambda o compilador já sabe que não são null.
+            Action<string>? onOutputLine = onProgress is { } report && duration is { } seconds
+                ? line =>
+                {
+                    if (line.StartsWith(OutTimePrefix, StringComparison.Ordinal) &&
+                        long.TryParse(line.AsSpan(OutTimePrefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out var microseconds))
+                        report(Math.Clamp(microseconds / (seconds * 1_000_000), 0, 1));
+                }
+                : null;
+
+            await RunAsync(Ffmpeg, BuildFfmpegArgs(uploadPath, workDir, sourceHeight, hasAudio), ct, onOutputLine);
 
             await PublishAsync(lessonId, workDir, ct);
         }
@@ -147,6 +162,21 @@ public sealed class FfmpegVideoProcessor(VideoPaths paths, IOptions<VideoStorage
             : throw new InvalidOperationException($"O arquivo enviado não tem uma faixa de vídeo válida (ffprobe respondeu: '{output.Trim()}').");
     }
 
+    private const string OutTimePrefix = "out_time_us=";
+
+    // Duração em segundos, para calcular a porcentagem da conversão. Null quando o arquivo não informa
+    // (aí a conversão roda normalmente, só sem porcentagem).
+    private async Task<double?> ProbeDurationSecondsAsync(string inputPath, CancellationToken ct)
+    {
+        var output = await RunAsync(Ffprobe,
+            ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", inputPath], ct);
+
+        // InvariantCulture: o ffprobe sempre escreve "123.456"; num Windows em pt-BR o ponto seria lido como milhar.
+        return double.TryParse(output.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) && seconds > 0
+            ? seconds
+            : null;
+    }
+
     // Gravação de tela sem microfone, por exemplo: sem faixa de áudio, o HLS sai só com vídeo.
     private async Task<bool> HasAudioAsync(string inputPath, CancellationToken ct)
     {
@@ -168,6 +198,7 @@ public sealed class FfmpegVideoProcessor(VideoPaths paths, IOptions<VideoStorage
         var args = new List<string>
         {
             "-hide_banner", "-nostats", "-nostdin", "-loglevel", "error", "-y",
+            "-progress", "pipe:1", // progresso na saída padrão (ver ProcessAsync); os erros continuam no stderr
             "-i", inputPath,
             "-filter_complex", $"[0:v]split={renditions.Count}{splitOutputs};{scales}",
         };
@@ -208,7 +239,9 @@ public sealed class FfmpegVideoProcessor(VideoPaths paths, IOptions<VideoStorage
 
     // Roda um executável e devolve o que ele escreveu na saída padrão. Código de saída != 0 vira exceção
     // com o fim do stderr (é onde o ffmpeg explica o erro). Cancelado, mata o processo.
-    private static async Task<string> RunAsync(string fileName, IEnumerable<string> args, CancellationToken ct)
+    // Com onOutputLine, a saída padrão é entregue linha a linha enquanto o processo roda (e o retorno fica vazio).
+    private static async Task<string> RunAsync(
+        string fileName, IEnumerable<string> args, CancellationToken ct, Action<string>? onOutputLine = null)
     {
         var startInfo = new ProcessStartInfo(fileName)
         {
@@ -235,7 +268,9 @@ public sealed class FfmpegVideoProcessor(VideoPaths paths, IOptions<VideoStorage
         using var process = started ?? throw new InvalidOperationException($"Não foi possível iniciar {fileName}.");
 
         // Lê as duas saídas em paralelo: se uma enche o buffer sem ninguém ler, o processo trava.
-        var stdout = process.StandardOutput.ReadToEndAsync(ct);
+        var stdout = onOutputLine is null
+            ? process.StandardOutput.ReadToEndAsync(ct)
+            : ReadLinesAsync(process.StandardOutput, onOutputLine, ct);
         var stderr = process.StandardError.ReadToEndAsync(ct);
 
         try
@@ -257,6 +292,13 @@ public sealed class FfmpegVideoProcessor(VideoPaths paths, IOptions<VideoStorage
         }
 
         return await stdout;
+    }
+
+    private static async Task<string> ReadLinesAsync(StreamReader reader, Action<string> onLine, CancellationToken ct)
+    {
+        while (await reader.ReadLineAsync(ct) is { } line)
+            onLine(line);
+        return string.Empty;
     }
 
     // Acha o executável. Caminho completo no appsettings: usa ele. Só o nome ("ffmpeg"): procura no PATH.

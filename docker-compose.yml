@@ -1,0 +1,97 @@
+# Ambiente completo com um comando, sem instalar .NET, Node, PostgreSQL nem ffmpeg:
+#   1. cp .env.example .env   (e preencha as chaves)
+#   2. docker compose up --build
+#   3. abra http://localhost:3000
+name: sistema-cursos
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: course-system
+    ports:
+      # 5433 no seu PC para não brigar com um PostgreSQL instalado localmente (que usa a 5432).
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d course-system"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Course.Api/Dockerfile
+    environment:
+      # Development: a API aplica as migrations e cria o admin original ao subir (Program.cs).
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=course-system;Username=postgres;Password=${DB_PASSWORD:-postgres}"
+      AdminUser__Email: ${ADMIN_EMAIL:?Defina ADMIN_EMAIL no .env}
+      AdminUser__Password: ${ADMIN_PASSWORD:?Defina ADMIN_PASSWORD no .env}
+      StripeSettings__SecretKey: ${STRIPE_SECRET_KEY:?Defina STRIPE_SECRET_KEY no .env}
+      StripeSettings__PriceId: ${STRIPE_PRICE_ID:?Defina STRIPE_PRICE_ID no .env}
+      StripeSettings__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:?Defina STRIPE_WEBHOOK_SECRET no .env}
+      CloudinarySettings__CloudName: ${CLOUDINARY_CLOUD_NAME:-}
+      CloudinarySettings__ApiKey: ${CLOUDINARY_API_KEY:-}
+      CloudinarySettings__ApiSecret: ${CLOUDINARY_API_SECRET:-}
+    ports:
+      # Acesso direto à API (ex.: rodar o client com "npm run dev" fora do Docker,
+      # com API_PROXY_TARGET=http://localhost:5080 no .env.development.local).
+      - "${API_PORT:-5080}:8080"
+    volumes:
+      - videos:/app/videos
+      - dataprotection:/home/app/.aspnet/DataProtection-Keys
+    depends_on:
+      db:
+        # Sem isso a API pode subir antes do Postgres aceitar conexões, e a migration
+        # falha (o erro só vai para o log, a API continua de pé sem as tabelas).
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  client:
+    build:
+      context: src/client
+      args:
+        VITE_APP_NAME: ${VITE_APP_NAME:-Legacy Academy GG}
+        VITE_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+    ports:
+      - "${CLIENT_PORT:-3000}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Repassa os eventos do Stripe para o webhook da API (o mesmo que o "stripe listen" no terminal).
+  stripe:
+    image: stripe/stripe-cli:latest
+    # No terminal, o "stripe listen" usa a chave salva pelo "stripe login" (que abre o navegador).
+    # O container não tem navegador nem login salvo: a chave secreta do .env vai no --api-key
+    # e faz o papel do login, sem nenhum passo manual.
+    # Em lista (um item por argumento) para não ter dúvida de qual valor pertence a qual flag.
+    command:
+      - listen
+      - --api-key
+      - ${STRIPE_SECRET_KEY:?Defina STRIPE_SECRET_KEY no .env}
+      - --latest
+      - --skip-verify
+      # Só os eventos que o StripePaymentGateway trata.
+      - --events
+      - checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted
+      - --forward-to
+      - http://api:8080/api/payments/webhook
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  videos:
+  dataprotection:
