@@ -27,7 +27,7 @@ services:
       context: .
       dockerfile: src/Course.Api/Dockerfile
     environment:
-      # Development: a API aplica as migrations e cria o admin original ao subir (Program.cs).
+      # Development: mostra o OpenAPI. As migrations e o admin original rodam ao subir em qualquer ambiente (Program.cs).
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=course-system;Username=postgres;Password=${DB_PASSWORD:-postgres}"
       AdminUser__Email: ${ADMIN_EMAIL:?Defina ADMIN_EMAIL no .env}

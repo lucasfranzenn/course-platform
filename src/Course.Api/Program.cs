@@ -9,6 +9,7 @@ using Course.Infrastructure.Payments;
 using Course.Infrastructure.Persistence;
 using Course.Infrastructure.Photos;
 using Course.Infrastructure.Videos;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,13 @@ builder.Services.AddOpenApi();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
 builder.Services.AddCors();
+
+// Na VPS a API fica atrás de um proxy reverso (Caddy/nginx) que cuida do HTTPS.
+// O proxy fala HTTP com o Kestrel e avisa o protocolo original no header X-Forwarded-Proto.
+// Sem ler esse header, a API acha que toda requisição é HTTP e o UseHttpsRedirection entra em loop.
+// Por padrão só confia nesses headers vindos do localhost (proxy na mesma máquina).
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
@@ -59,30 +67,36 @@ builder.Services.AddOptions<StripeSettings>()
 
 var app = builder.Build();
 
+// Primeiro de tudo: o resto do pipeline (redirect HTTPS, cookie Secure) já enxerga o esquema real.
+app.UseForwardedHeaders();
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    using (var scope = app.Services.CreateScope())
-    {
-        var services = scope.ServiceProvider;
-        try
-        {
-            var context = services.GetRequiredService<AppDbContext>();
-            await context.Database.MigrateAsync();
+}
 
-            // Primeiro admin, lido da seção "AdminUser" do appsettings.json.
-            var userManager = services.GetRequiredService<UserManager<User>>();
-            var adminUser = builder.Configuration.GetSection("AdminUser").Get<AdminUserSettings>();
-            await AdminSeeder.SeedAsync(userManager, adminUser);
-        }
-        catch (Exception ex)
-        {
-            var logger = services.GetRequiredService<ILogger<Program>>();
-            logger.LogError(ex, "An error occurred during migration or seeding");
-        }
+// Migrations e primeiro admin em TODOS os ambientes: em produção o banco começa vazio.
+// Os dois são idempotentes: migration já aplicada é pulada, e o admin só é criado se não existir.
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<AppDbContext>();
+        await context.Database.MigrateAsync();
+
+        // Primeiro admin, lido da seção "AdminUser" do appsettings.json.
+        var userManager = services.GetRequiredService<UserManager<User>>();
+        var adminUser = builder.Configuration.GetSection("AdminUser").Get<AdminUserSettings>();
+        await AdminSeeder.SeedAsync(userManager, adminUser);
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "An error occurred during migration or seeding");
     }
 }
 
@@ -94,12 +108,14 @@ app.UseCors(opt => opt
 
 app.UseHttpsRedirection();
 
+// Build do React (npm run build gera em wwwroot). Antes da autenticação: JS, CSS e fontes
+// são públicos, não precisam ler o cookie. UseDefaultFiles faz "/" servir o index.html.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 // Depois do CORS e antes dos endpoints: primeiro descobre quem é (cookie), depois checa se pode.
 app.UseAuthentication();
 app.UseAuthorization();
-
-app.UseDefaultFiles();
-app.UseStaticFiles();
 
 app.MapEndpoints<AccountEndpoints>();
 app.MapEndpoints<CourseEndpoints>();
@@ -108,5 +124,18 @@ app.MapEndpoints<LessonEndpoints>();
 app.MapEndpoints<AdminEndpoints>();
 app.MapEndpoints<PaymentEndpoints>();
 app.MapEndpoints<HealthEndpoints>();
+
+// Rota /api que não existe: 404 em ProblemDetails, no mesmo formato do ExceptionHandlingMiddleware.
+// Sem isto, ela cairia no fallback do React abaixo e o axios receberia HTML com status 200.
+app.MapFallback("/api/{**rest}", (HttpContext context) => TypedResults.Problem(
+    statusCode: StatusCodes.Status404NotFound,
+    title: "Not Found",
+    detail: $"No API route matches {context.Request.Method} {context.Request.Path}.",
+    instance: context.Request.Path,
+    extensions: new Dictionary<string, object?> { ["traceId"] = context.TraceIdentifier }));
+
+// SPA: qualquer outra rota (/courses/3, /profile...) devolve o index.html e o React Router decide a tela.
+// Mesmo papel do try_files do nginx.conf. Caminhos com extensão (/assets/x.js) não entram aqui: viram 404.
+app.MapFallbackToFile("index.html");
 
 app.Run();
