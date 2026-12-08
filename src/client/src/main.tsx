@@ -7,6 +7,10 @@ import { RouterProvider } from 'react-router'
 
 // Títulos: Tungsten. Corpo: DIN Next W1G. As duas são arquivos locais (ver styles/fonts.css).
 import './styles/fonts.css'
+// Home (DESIGN.md): Archivo variável e DM Mono, do npm.
+import '@fontsource-variable/archivo/wght.css'
+import '@fontsource/dm-mono/400.css'
+import '@fontsource/dm-mono/500.css'
 
 import { router } from './app/routes'
 import { queryClient } from './lib/queryClient'

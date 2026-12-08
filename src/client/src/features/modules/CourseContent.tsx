@@ -1,6 +1,7 @@
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, ButtonBase, Skeleton, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 import { ease } from '../../styles/motion'
+import { fonts, nk, type } from '../../styles/nunaki'
 import type { Lesson } from '../../types/lesson'
 import type { CourseLessons } from '../lessons/useLessons'
 import { useModules } from './useModules'
@@ -41,11 +42,11 @@ export default function CourseContent({ courseId, locked, lessons, currentLesson
   return (
     <Box component="aside" aria-labelledby="course-content-title">
       {/* Cabeçalho com o sublinhado de "aba ativa" */}
-      <Box sx={{ px: 2.5, pt: 2.5, borderBottom: 1, borderColor: 'divider' }}>
+      <Box sx={{ px: 2.5, pt: 2.5, borderBottom: `1px solid ${nk.ink8}` }}>
         <Typography
           id="course-content-title"
           component="h2"
-          sx={{ display: 'inline-block', fontWeight: 600, pb: 1.25, borderBottom: 2, borderColor: 'text.primary', mb: '-1px' }}
+          sx={{ ...type.cardTitle, fontFamily: fonts.sans, fontSize: 20, display: 'inline-block', pb: 1.25, borderBottom: 2, borderColor: nk.red, mb: '-1px' }}
         >
           Conteúdo do curso
         </Typography>
@@ -92,10 +93,10 @@ export default function CourseContent({ courseId, locked, lessons, currentLesson
                 px: 2.5,
                 py: 1,
                 alignItems: 'flex-start',
-                // Faixa um pouco mais clara: separa o título do módulo das aulas que vão ficar embaixo.
-                bgcolor: 'rgba(255, 255, 255, 0.035)',
+                // Faixa cinza (#f4f5f7, a área de imagem dos cards da Nunaki): separa o módulo das aulas embaixo.
+                bgcolor: nk.card,
                 transition: 'background-color 200ms ease',
-                '@media (hover: hover)': { '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.06)' } },
+                '@media (hover: hover)': { '&:hover': { bgcolor: '#eceef1' } },
                 '& .MuiAccordionSummary-content': { my: 1 },
                 '& .MuiAccordionSummary-expandIconWrapper': {
                   color: 'text.secondary',
@@ -104,9 +105,12 @@ export default function CourseContent({ courseId, locked, lessons, currentLesson
                 },
               }}
             >
-              <Typography component="h3" sx={{ fontWeight: 600, lineHeight: 1.35 }}>
-                Seção {module.order}: {module.title}
-              </Typography>
+              <Box>
+                <Typography sx={{ ...type.eyebrow, fontSize: 10, color: nk.ink60 }}>Seção {String(module.order).padStart(2, '0')}</Typography>
+                <Typography component="h3" sx={{ fontWeight: 600, lineHeight: 1.35, mt: 0.25 }}>
+                  {module.title}
+                </Typography>
+              </Box>
             </AccordionSummary>
             <AccordionDetails sx={{ p: 0 }}>
               <ModuleLessons
@@ -163,16 +167,17 @@ function ModuleLessons({ locked, lessons, loading, currentLessonId, onSelect }: 
                 textAlign: 'left',
                 borderLeft: 3,
                 borderColor: current ? 'primary.main' : 'transparent',
-                bgcolor: current ? 'rgba(255, 70, 85, 0.08)' : 'transparent',
+                // Vermelho do DESIGN.md (#e5243b) bem diluído na aula atual; tinta a 4% no hover das outras.
+                bgcolor: current ? 'rgba(229, 36, 59, 0.06)' : 'transparent',
                 transition: 'background-color 200ms ease',
-                '@media (hover: hover)': { '&:hover': { bgcolor: current ? 'rgba(255, 70, 85, 0.12)' : 'rgba(255, 255, 255, 0.04)' } },
+                '@media (hover: hover)': { '&:hover': { bgcolor: current ? 'rgba(229, 36, 59, 0.1)' : 'rgba(18, 19, 20, 0.04)' } },
               }}
             >
               <Typography
                 variant="body2"
-                sx={{ color: current ? 'primary.main' : 'text.secondary', fontVariantNumeric: 'tabular-nums', minWidth: 20 }}
+                sx={{ fontFamily: fonts.mono, color: current ? 'primary.main' : 'text.secondary', fontVariantNumeric: 'tabular-nums', minWidth: 22 }}
               >
-                {lesson.order}.
+                {String(lesson.order).padStart(2, '0')}
               </Typography>
               <Typography variant="body2" sx={{ fontWeight: current ? 600 : 400, lineHeight: 1.4 }}>
                 {lesson.title}

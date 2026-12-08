@@ -1,7 +1,7 @@
 import { Box, Button, Typography } from '@mui/material'
 import { Link } from 'react-router'
 import placeholderCover from '../../assets/course-placeholder.jpg'
-import { chamfer } from '../../styles/surfaces'
+import { nk } from '../../styles/nunaki'
 import type { Course } from '../../types/course'
 import CourseCover from './CourseCover'
 
@@ -17,7 +17,7 @@ type Props = {
 // Área do player (onde o vídeo da aula vai tocar). Enquanto não há aulas, mostra a capa do curso.
 export default function CourseStage({ course, locked }: Props) {
   return (
-    <Box sx={{ bgcolor: '#0b0c0e', display: 'flex', justifyContent: 'center', overflow: 'hidden' }}>
+    <Box sx={{ bgcolor: nk.ink, display: 'flex', justifyContent: 'center', overflow: 'hidden' }}>
       <Box
         sx={{
           position: 'relative',
@@ -57,15 +57,9 @@ export default function CourseStage({ course, locked }: Props) {
             <Typography sx={{ color: 'text.secondary', textAlign: 'center' }}>
               Uma assinatura libera este e todos os outros cursos.
             </Typography>
-            {/* CTA principal da página: leva o chanfro, como os botões de assinar da home.
+            {/* CTA principal da página: o botão pill vermelho do hero (DESIGN.md 1.5, 48px).
                 O checkout já resolve quem não tem conta (cria ou entra lá mesmo, depois paga). */}
-            <Button
-              component={Link}
-              to="/checkout"
-              variant="contained"
-              size="large"
-              sx={{ ...chamfer(12), px: 3.5, py: 1.75, fontSize: '1.02rem' }}
-            >
+            <Button component={Link} to="/checkout" variant="contained" sx={{ height: 48, px: '26px', fontSize: 16, fontWeight: 600 }}>
               Assine para assistir
             </Button>
           </Box>

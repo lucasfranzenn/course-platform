@@ -1,5 +1,5 @@
-import { Accordion, AccordionDetails, AccordionSummary, Box, Container, Typography } from '@mui/material'
-import { ease } from '../../styles/motion'
+import { Accordion, AccordionDetails, AccordionSummary, Box, Button, Typography } from '@mui/material'
+import { btn, cwx, easeNk, fonts, hairline, nk, radius, sectionPad, type } from '../../styles/nunaki'
 
 type Faq = { question: string; answer: string }
 
@@ -26,56 +26,104 @@ const faqs: Faq[] = [
 
 export default function FaqSection() {
   return (
-    <Box component="section" id="faq" sx={{ pt: { xs: 8, md: 10 }, pb: { xs: 12, md: 18 }, scrollMarginTop: 72 }}>
-      {/* Coluna estreita e centralizada: depois de seções largas e assimétricas, a leitura desacelera aqui */}
-      <Container maxWidth="md">
-        <Typography variant="h2" sx={{ fontSize: { xs: '2.2rem', md: '3rem' }, letterSpacing: '0.005em', fontWeight: 700, mb: 5 }}>
-          Dúvidas
-        </Typography>
+    <Box component="section" id="faq" sx={{ bgcolor: nk.white, px: sectionPad, pt: cwx(6, 64), pb: cwx(5, 56), scrollMarginTop: 85 }}>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 0.8fr) minmax(0, 1.6fr)' },
+          gap: cwx(2.6, 24),
+          alignItems: 'start',
+        }}
+      >
+        <Box>
+          <Typography sx={{ ...type.eyebrow, color: nk.ink60, mb: cwx(1, 12) }}>Antes de assinar</Typography>
+          {/* Título de seção (.sh) com ponto final, como o "Escolha por marca." da Nunaki */}
+          <Typography component="h2" sx={{ ...type.sh, fontFamily: fonts.sans, color: nk.ink, m: 0 }}>
+            Dúvidas.
+          </Typography>
+        </Box>
 
-        <Box sx={{ borderTop: 1, borderColor: 'divider' }}>
+        <Box sx={{ display: 'grid', gap: cwx(0.6, 8) }}>
           {faqs.map(faq => (
             <Accordion
               key={faq.question}
               disableGutters
-              square
+              elevation={0}
               sx={{
-                // Sólido de propósito: o vidro fica só na escada, no plano e na navbar.
-                bgcolor: 'transparent',
-                backdropFilter: 'none',
-                border: 'none',
-                borderBottom: 1,
-                borderColor: 'divider',
+                // Card de kit da Nunaki: branco, hairline inset, raio 12.96.
+                bgcolor: nk.white,
+                boxShadow: hairline,
+                borderRadius: `${radius.card} !important`,
+                overflow: 'hidden',
                 '&::before': { display: 'none' },
               }}
             >
               <AccordionSummary
                 expandIcon={
-                  <Box component="span" aria-hidden sx={{ fontSize: '1.7rem', lineHeight: 1, fontWeight: 300 }}>
+                  // Botão-ícone circular da Nunaki: 27×27, borda 25%
+                  <Box
+                    component="span"
+                    aria-hidden
+                    sx={{
+                      width: 27,
+                      height: 27,
+                      borderRadius: '50%',
+                      border: `1px solid ${nk.ink25}`,
+                      display: 'grid',
+                      placeItems: 'center',
+                      fontSize: 16,
+                      lineHeight: 1,
+                      color: nk.ink,
+                    }}
+                  >
                     +
                   </Box>
                 }
                 sx={{
-                  px: 0,
-                  py: 1.5,
-                  // O "+" gira 45° e vira "×": mostra que está aberto. 200ms, ease-out, só transform.
-                  '& .MuiAccordionSummary-expandIconWrapper': { color: 'text.primary', transition: `transform 200ms ${ease.out}` },
+                  px: cwx(1.32, 16),
+                  py: cwx(0.3, 4),
+                  // O "+" gira 45° e vira "×": mostra que está aberto.
+                  '& .MuiAccordionSummary-content': { mr: 1.5 },
+                  '& .MuiAccordionSummary-expandIconWrapper': { transition: `transform .3s ${easeNk}` },
                   '& .MuiAccordionSummary-expandIconWrapper.Mui-expanded': { transform: 'rotate(45deg)' },
                 }}
               >
-                <Typography component="h3" sx={{ fontFamily: theme => theme.typography.h1.fontFamily, fontWeight: 600, fontSize: { xs: '1.15rem', md: '1.35rem' } }}>
+                <Typography component="h3" sx={{ fontFamily: fonts.sans, fontWeight: 600, fontSize: cwx(1.2, 16), letterSpacing: '-0.01em', color: nk.ink }}>
                   {faq.question}
                 </Typography>
               </AccordionSummary>
-              <AccordionDetails sx={{ px: 0, pt: 0, pb: 3.5 }}>
-                <Typography color="text.secondary" sx={{ maxWidth: '60ch', lineHeight: 1.7 }}>
-                  {faq.answer}
-                </Typography>
+              <AccordionDetails sx={{ px: cwx(1.32, 16), pt: 0, pb: cwx(1.32, 16) }}>
+                <Typography sx={{ ...type.cardText, color: nk.ink60, maxWidth: '60ch' }}>{faq.answer}</Typography>
               </AccordionDetails>
             </Accordion>
           ))}
         </Box>
-      </Container>
+      </Box>
+
+      {/* Faixa escura arredondada no fim (o "Não achou a marca? Pedir um modelo →" da Nunaki) */}
+      <Box
+        sx={{
+          mt: cwx(4, 40),
+          bgcolor: nk.ink,
+          borderRadius: radius.card,
+          px: cwx(1.8, 20),
+          py: cwx(1.5, 20),
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 2,
+        }}
+      >
+        <Typography sx={{ fontFamily: fonts.sans, fontWeight: 650, fontSize: cwx(1.4, 18), letterSpacing: '-0.02em', color: nk.white }}>
+          Ainda pensando?
+        </Typography>
+        <Typography sx={{ fontSize: cwx(0.95, 13), color: nk.onDark72, flex: 1, minWidth: 200 }}>
+          Assine, teste o primeiro mês e cancele pelo perfil se não for para você.
+        </Typography>
+        <Button href="#plano" sx={btn.primarySmall}>
+          Assinar agora →
+        </Button>
+      </Box>
     </Box>
   )
 }

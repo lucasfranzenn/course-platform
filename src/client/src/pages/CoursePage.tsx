@@ -1,4 +1,4 @@
-import { Box, Button, CircularProgress, Stack, Tab, Tabs, Typography } from '@mui/material'
+import { Box, Button, CircularProgress, Paper, Stack, Tab, Tabs, ThemeProvider, Typography } from '@mui/material'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { isAdmin } from '../features/account/roles'
@@ -11,17 +11,18 @@ import CourseContent from '../features/modules/CourseContent'
 import { useSubscription } from '../features/payments/useSubscription'
 import { useModules } from '../features/modules/useModules'
 import { getProblem } from '../lib/problemDetails'
+import { cwx, fonts, nk, nunakiDarkTheme, radius, sectionPad, type } from '../styles/nunaki'
 import type { Lesson } from '../types/lesson'
 
 // O player traz o hls.js (~400 KB). Carregado sob demanda: quem só navega pelo site
 // (ou não assina) não baixa nada disso.
 const LessonPlayer = lazy(() => import('../features/lessons/LessonPlayer'))
 
-// Navbar flutuante (respiro de 12px + 56px da pílula) + folga: onde a coluna lateral "gruda" ao rolar.
+// Navbar de vidro (respiro de 12px + 56px da pílula) + folga: onde a coluna lateral "gruda" ao rolar.
 const STICKY_TOP = 80
 
-// Página do curso no formato de player (referência: Udemy):
-// palco + visão geral à esquerda, conteúdo do curso (módulos) fixo à direita.
+// Página do curso no formato de player (referência: Udemy), no visual do DESIGN.md:
+// palco escuro arredondado + visão geral à esquerda, conteúdo do curso (módulos) num card fixo à direita.
 export default function CoursePage() {
   const courseId = Number(useParams().courseId)
   const validId = Number.isInteger(courseId) && courseId > 0
@@ -60,89 +61,89 @@ export default function CoursePage() {
   if (isError) return <CourseMessage text="Não foi possível carregar o curso." />
   if (isPending) return <PageSpinner />
 
+  const currentModuleOrder = currentLesson ? modules?.find(m => m.id === currentLesson.moduleId)?.order : undefined
+
   return (
-    <Box>
-      {/* Barra do título, como o topo do player da Udemy */}
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          px: { xs: 2, md: 3 },
-          py: 1.5,
-          mt: 1.5,
-          borderBottom: 1,
-          borderColor: 'divider',
-        }}
-      >
-        <Button component={Link} to="/courses" size="small" sx={{ color: 'text.secondary', px: 1, flexShrink: 0 }}>
+    <Box sx={{ px: sectionPad, pt: cwx(1, 8), pb: cwx(5, 56) }}>
+      {/* Trilha: volta ao catálogo + nome do curso em mono (o rótulo de cima dos cards da Nunaki) */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: cwx(1.2, 12), minWidth: 0 }}>
+        <Button component={Link} to="/courses" size="small" sx={{ flexShrink: 0, px: 1.5, ml: -1 }}>
           ← Catálogo
         </Button>
-        <Box sx={{ width: '1px', alignSelf: 'stretch', bgcolor: 'divider' }} />
-        <Typography noWrap sx={{ fontWeight: 600 }}>{course.title}</Typography>
+        <Typography noWrap sx={{ ...type.eyebrow, color: nk.ink60 }}>
+          Curso · {course.title}
+        </Typography>
       </Box>
 
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 360px', xl: 'minmax(0, 1fr) 420px' },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 340px', xl: 'minmax(0, 1fr) 400px' },
+          gap: cwx(0.9, 12),
           alignItems: 'start',
         }}
       >
-        <Box component="section" aria-label="Aula">
-          {canWatch && lessonsLoading ? (
-            <StageSpinner />
-          ) : canWatch && currentLesson && currentLesson.videoStatus !== 'Ready' ? (
-            <StageMessage text={pendingVideoMessages[currentLesson.videoStatus]} />
-          ) : canWatch && currentLesson ? (
-            <Suspense fallback={<StageSpinner />}>
-              {/* key: cada aula ganha um player novo (estado e hls.js começam do zero) */}
-              <LessonPlayer key={currentLesson.id} src={lessonVideoUrl(course.id, currentLesson.moduleId, currentLesson.id)} />
-            </Suspense>
-          ) : (
-            <CourseStage course={course} locked={!canWatch} />
-          )}
+        <Box component="section" aria-label="Aula" sx={{ minWidth: 0 }}>
+          {/* Palco: card editorial escuro da Nunaki (#121314, raio 17.28). Dentro dele o tema é o escuro:
+              o player, os menus de velocidade/qualidade e as mensagens foram feitos para fundo preto. */}
+          <ThemeProvider theme={nunakiDarkTheme}>
+            <Box sx={{ borderRadius: radius.editorial, overflow: 'hidden', bgcolor: nk.ink, color: nk.white, isolation: 'isolate' }}>
+              {canWatch && lessonsLoading ? (
+                <StageSpinner />
+              ) : canWatch && currentLesson && currentLesson.videoStatus !== 'Ready' ? (
+                <StageMessage text={pendingVideoMessages[currentLesson.videoStatus]} />
+              ) : canWatch && currentLesson ? (
+                <Suspense fallback={<StageSpinner />}>
+                  {/* key: cada aula ganha um player novo (estado e hls.js começam do zero) */}
+                  <LessonPlayer key={currentLesson.id} src={lessonVideoUrl(course.id, currentLesson.moduleId, currentLesson.id)} />
+                </Suspense>
+              ) : (
+                <CourseStage course={course} locked={!canWatch} />
+              )}
+            </Box>
+          </ThemeProvider>
 
-          <Tabs value="overview" sx={{ px: { xs: 1, md: 2 }, borderBottom: 1, borderColor: 'divider' }}>
+          <Tabs value="overview" sx={{ mt: cwx(1.2, 14), mb: cwx(0.9, 10) }}>
             <Tab value="overview" label="Visão geral" />
           </Tabs>
 
-          <Stack spacing={2} sx={{ px: { xs: 2, md: 4 }, py: 4, maxWidth: 860 }}>
-            {canWatch && currentLesson && (
-              <Stack spacing={1} sx={{ pb: 2, mb: 1, borderBottom: 1, borderColor: 'divider' }}>
-                <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1.5 }}>
-                  Seção {modules?.find(m => m.id === currentLesson.moduleId)?.order} · Aula {currentLesson.order}
-                </Typography>
-                <Typography variant="h5" component="h2">{currentLesson.title}</Typography>
-                {currentLesson.description && (
-                  <Typography color="text.secondary" sx={{ lineHeight: 1.7, whiteSpace: 'pre-line' }}>
-                    {currentLesson.description}
+          <Paper sx={{ p: cwx(1.8, 20) }}>
+            <Stack spacing={1.5} sx={{ maxWidth: 820 }}>
+              {canWatch && currentLesson && (
+                <Stack spacing={1} sx={{ pb: 2, mb: 1, borderBottom: `1px solid ${nk.ink8}` }}>
+                  <Typography sx={{ ...type.eyebrow, color: nk.red }}>
+                    Seção {String(currentModuleOrder ?? '').padStart(2, '0')} · Aula {String(currentLesson.order).padStart(2, '0')}
                   </Typography>
-                )}
-              </Stack>
-            )}
-            <Typography variant="h3" component="h1">{course.title}</Typography>
-            {modules && (
-              <Typography variant="body2" color="text.secondary">
-                {modules.length} {modules.length === 1 ? 'módulo' : 'módulos'}
+                  <Typography component="h2" sx={{ ...type.cardTitle, fontFamily: fonts.sans, m: 0 }}>
+                    {currentLesson.title}
+                  </Typography>
+                  {currentLesson.description && (
+                    <Typography sx={{ ...type.cardText, color: nk.ink60, whiteSpace: 'pre-line' }}>{currentLesson.description}</Typography>
+                  )}
+                </Stack>
+              )}
+              {modules && (
+                <Typography sx={{ ...type.eyebrow, color: nk.ink60 }}>
+                  {modules.length} {modules.length === 1 ? 'módulo' : 'módulos'}
+                </Typography>
+              )}
+              <Typography component="h1" sx={{ ...type.h3, fontFamily: fonts.sans, m: 0 }}>
+                {course.title}
               </Typography>
-            )}
-            <Typography color="text.secondary" sx={{ lineHeight: 1.7, whiteSpace: 'pre-line' }}>
-              {course.description || 'Sem descrição.'}
-            </Typography>
-          </Stack>
+              <Typography sx={{ ...type.body, color: nk.ink60, whiteSpace: 'pre-line' }}>
+                {course.description || 'Sem descrição.'}
+              </Typography>
+            </Stack>
+          </Paper>
         </Box>
 
         {/* No desktop a coluna gruda abaixo da navbar e rola sozinha; no celular vai para baixo do palco */}
-        <Box
+        <Paper
           sx={{
-            bgcolor: '#17181b',
-            borderLeft: { md: 1 },
-            borderTop: { xs: 1, md: 0 },
-            borderColor: 'divider',
+            overflow: 'hidden',
             position: { md: 'sticky' },
             top: { md: STICKY_TOP },
-            maxHeight: { md: `calc(100vh - ${STICKY_TOP}px)` },
+            maxHeight: { md: `calc(100vh - ${STICKY_TOP + 12}px)` },
             overflowY: { md: 'auto' },
           }}
         >
@@ -153,7 +154,7 @@ export default function CoursePage() {
             currentLesson={currentLesson}
             onSelectLesson={selectLesson}
           />
-        </Box>
+        </Paper>
       </Box>
     </Box>
   )
@@ -177,7 +178,7 @@ const pendingVideoMessages = {
 // Mesmo formato do palco (16:9, até a altura da tela) para a página não pular quando o player aparecer.
 function StageBox({ children }: { children: ReactNode }) {
   return (
-    <Box sx={{ bgcolor: '#000', display: 'flex', justifyContent: 'center' }}>
+    <Box sx={{ bgcolor: nk.ink, display: 'flex', justifyContent: 'center' }}>
       <Box
         sx={{ width: '100%', aspectRatio: '16 / 9', maxWidth: 'calc((100vh - 150px) * 16 / 9)', display: 'grid', placeItems: 'center', px: 3 }}
       >
@@ -190,7 +191,7 @@ function StageBox({ children }: { children: ReactNode }) {
 function StageSpinner() {
   return (
     <StageBox>
-      <CircularProgress />
+      <CircularProgress sx={{ color: nk.white }} />
     </StageBox>
   )
 }
@@ -206,8 +207,13 @@ function StageMessage({ text }: { text: string }) {
 function CourseMessage({ text }: { text: string }) {
   return (
     <Stack spacing={2} sx={{ alignItems: 'center', py: 12, px: 2, textAlign: 'center' }}>
-      <Typography variant="h4" component="h1">{text}</Typography>
-      <Button component={Link} to="/courses" variant="outlined">Voltar ao catálogo</Button>
+      <Typography sx={{ ...type.eyebrow, color: nk.ink60 }}>Catálogo</Typography>
+      <Typography component="h1" sx={{ ...type.h3, fontFamily: fonts.sans, m: 0 }}>
+        {text}
+      </Typography>
+      <Button component={Link} to="/courses" variant="outlined">
+        Voltar ao catálogo
+      </Button>
     </Stack>
   )
 }

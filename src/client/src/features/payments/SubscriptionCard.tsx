@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 import { Link as RouterLink } from 'react-router'
+import { cwx, fonts, nk, type } from '../../styles/nunaki'
 import { formatDate } from '../../utils/formatDate'
 import SubscriptionActionDialog, { type ConfirmableAction } from './SubscriptionActionDialog'
 import { describeSubscription, hasUpcomingCharge, isPausedUntilPeriodEnd } from './subscriptionStatus'
@@ -9,6 +10,10 @@ import { useSubscription, useSubscriptionAction } from './useSubscription'
 type SubscriptionCardProps = {
   userId: string
 }
+
+// Rótulo mono (eyebrow do DESIGN.md) e linha com hairline em cima, como as linhas de dados do card da conta.
+const label = { ...type.eyebrow, fontSize: 10, color: nk.ink60 }
+const row = { pt: 1.5, borderTop: `1px solid ${nk.ink8}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }
 
 // Bloco "Assinatura" do perfil: status, próxima cobrança e as ações (pausar, renovar, cancelar).
 // O estado vem do nosso banco, que o webhook do Stripe mantém atualizado.
@@ -20,9 +25,11 @@ export default function SubscriptionCard({ userId }: SubscriptionCardProps) {
   const [confirming, setConfirming] = useState<ConfirmableAction | null>(null)
 
   return (
-    <Paper sx={{ p: 3 }}>
+    <Paper sx={{ p: cwx(1.5, 20) }}>
       <Stack spacing={2}>
-        <Typography variant="h5" component="h2">Assinatura</Typography>
+        <Typography component="h2" sx={{ ...type.cardTitle, fontFamily: fonts.sans, m: 0 }}>
+          Assinatura
+        </Typography>
 
         {isPending ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
@@ -39,27 +46,26 @@ export default function SubscriptionCard({ userId }: SubscriptionCardProps) {
           </>
         ) : (
           <>
-            <Box>
-              <Typography variant="body2" color="text.secondary">Status</Typography>
+            <Box sx={row}>
+              <Typography sx={label}>Status</Typography>
               <Chip
                 label={describeSubscription(subscription).label}
                 color={describeSubscription(subscription).color}
                 size="small"
-                sx={{ mt: 0.5 }}
               />
             </Box>
 
             {hasUpcomingCharge(subscription) && subscription.currentPeriodEnd && (
-              <Box>
-                <Typography variant="body2" color="text.secondary">Próxima cobrança</Typography>
+              <Box sx={row}>
+                <Typography sx={label}>Próxima cobrança</Typography>
                 <Typography>{formatDate(subscription.currentPeriodEnd)}</Typography>
               </Box>
             )}
 
             {/* Pausada: não cobra mais, mas os cursos seguem liberados até o fim do período pago. */}
             {isPausedUntilPeriodEnd(subscription) && subscription.currentPeriodEnd && (
-              <Box>
-                <Typography variant="body2" color="text.secondary">Acesso até</Typography>
+              <Box sx={row}>
+                <Typography sx={label}>Acesso até</Typography>
                 <Typography>{formatDate(subscription.currentPeriodEnd)}</Typography>
               </Box>
             )}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box } from '@mui/material'
+import { Box, type SxProps, type Theme } from '@mui/material'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useActiveSection } from '../../hooks/useActiveSection'
 
@@ -12,14 +12,22 @@ const leadSpring = { type: 'spring', stiffness: 520, damping: 38 } as const
 const trailSpring = { type: 'spring', stiffness: 170, damping: 22 } as const
 
 // Borda iridescente da gota: o vermelho da marca puxando para violeta, com dois pontos de luz branca.
-const rim =
+const defaultRim =
   'conic-gradient(from 210deg, rgba(255, 70, 85, 0.85), rgba(255, 255, 255, 0.75), rgba(170, 130, 255, 0.7), rgba(255, 255, 255, 0.2), rgba(255, 70, 85, 0.85))'
+
+type LiquidNavProps = {
+  items: NavItem[]
+  /** Borda da gota (um gradiente CSS). A home troca pelas cores do DESIGN.md. */
+  rim?: string
+  /** Estilo extra dos links (fonte, tamanho, cor), somado ao padrão. */
+  linkSx?: SxProps<Theme>
+}
 
 /**
  * Links da navbar com uma gota de vidro por trás do link em foco.
  * A gota segue o mouse (e o Tab do teclado); sem nada em foco, descansa na seção que está na tela.
  */
-export default function LiquidNav({ items }: { items: NavItem[] }) {
+export default function LiquidNav({ items, rim = defaultRim, linkSx }: LiquidNavProps) {
   const linkRefs = useRef<(HTMLAnchorElement | null)[]>([])
   const [hovered, setHovered] = useState<number | null>(null)
   const reduce = useReducedMotion()
@@ -120,23 +128,27 @@ export default function LiquidNav({ items }: { items: NavItem[] }) {
           onPointerEnter={() => setHovered(index)}
           onFocus={() => setHovered(index)}
           aria-current={activeIndex === index ? 'location' : undefined}
-          sx={{
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'center',
-            height: 36,
-            px: 2,
-            borderRadius: 999,
-            color: 'text.primary',
-            textDecoration: 'none',
-            fontFamily: theme => theme.typography.button.fontFamily,
-            fontWeight: 500,
-            fontSize: '0.92rem',
-            opacity: current === index ? 1 : 0.72,
-            transition: 'opacity 200ms ease',
-            outline: 'none',
-            '&:focus-visible': { outline: '2px solid currentColor', outlineOffset: 2 },
-          }}
+          sx={[
+            {
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              height: 36,
+              px: 2,
+              borderRadius: 999,
+              color: 'text.primary',
+              textDecoration: 'none',
+              fontFamily: theme => theme.typography.button.fontFamily,
+              fontWeight: 500,
+              fontSize: '0.92rem',
+              opacity: current === index ? 1 : 0.72,
+              transition: 'opacity 200ms ease',
+              outline: 'none',
+              '&:focus-visible': { outline: '2px solid currentColor', outlineOffset: 2 },
+            },
+            // Array do sx: o estilo de quem usa o componente entra por cima do padrão.
+            ...(Array.isArray(linkSx) ? linkSx : [linkSx]),
+          ]}
         >
           {item.label}
         </Box>
