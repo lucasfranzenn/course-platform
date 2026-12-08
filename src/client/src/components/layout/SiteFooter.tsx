@@ -7,14 +7,15 @@ const columns = [
   {
     title: 'Plataforma',
     links: [
-      { label: 'Currículo', href: '#curriculo' },
-      { label: 'Plano', href: '#plano' },
-      { label: 'Dúvidas', href: '#faq' },
+      { label: 'Currículo', href: '/#curriculo' },
+      { label: 'Plano', href: '/#plano' },
+      { label: 'Dúvidas', href: '/#faq' },
     ],
   },
   {
     title: 'Conta',
     links: [
+      { label: 'Catálogo de cursos', to: '/courses' },
       { label: 'Entrar', to: '/login' },
       { label: 'Criar conta e assinar', to: '/checkout' },
     ],
@@ -26,10 +27,13 @@ const tags = ['Cartão via Stripe', 'Sem fidelidade', 'Cancele pelo perfil']
 
 const linkSx = { color: nk.footerText, textDecoration: 'none', fontSize: 14, lineHeight: '21px', transition: 'color .2s', '&:hover': { color: nk.white } }
 
-/** Rodapé da home no estilo da Nunaki (.nkf): #121314, padding 56 / --pad / 28, texto 14px a 62%. */
-export default function HomeFooter() {
+/**
+ * Rodapé do site (todas as páginas fora do /admin) no estilo da Nunaki (.nkf): #121314, padding 56 / --pad / 28,
+ * texto 14px a 62%. Os links das seções usam "/#id": funcionam de qualquer página.
+ */
+export default function SiteFooter() {
   return (
-    // Fora da HomePage (é o App que renderiza), então aplica o tema da home aqui também.
+    // Fora das páginas (é o App que renderiza), então aplica o tema aqui também.
     <ThemeProvider theme={nunakiTheme}>
       <Box
         component="footer"

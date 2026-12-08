@@ -21,6 +21,9 @@ export function cwx(n: number, min?: number) {
 // Padding lateral de seção: 86.4px a 1440 (6 cwx, tabela de espaçamentos). No celular, 16px (o mínimo do --pad).
 export const sectionPad = cwx(6, 16)
 
+// Espaçamento padrão das páginas internas (catálogo, checkout, perfil...): mesmo recuo lateral das seções da home.
+export const pagePad = { px: sectionPad, pt: cwx(3, 28), pb: cwx(6, 64) }
+
 // --- Cores (Nunaki 1.3) ---------------------------------------------------------------------
 export const nk = {
   ink: '#121314', // texto principal, header, footer, seções escuras
@@ -206,7 +209,17 @@ export const badge = {
   borderRadius: `${radius.pill}px`,
 } as const
 
-/** Tema claro da home: Archivo, tinta #121314, vermelho primário, azul secundário. */
+// --- Temas do MUI ---------------------------------------------------------------------------
+// Os componentes do MUI (inputs, abas, alertas, diálogos...) recebem o visual do DESIGN.md pelo tema,
+// assim os formulários e cards das páginas mudam de cara sem mexer na lógica deles.
+// Medidas em px fixos aqui: menus e diálogos abrem fora da página (portal) e não enxergam o --cwx.
+
+// Paleta legada declarada no :root da Nunaki (DESIGN.md 1.3): danger, warning, success.
+const status = { danger: '#b42318', warning: '#9a5b00', success: '#0f7654' }
+const focusRing = { outline: `2px solid ${nk.blue}`, outlineOffset: 2 }
+const titleType = { fontFamily: fonts.sans, letterSpacing: '-0.022em', lineHeight: 1.05 }
+
+/** Tema claro: home e páginas do site (catálogo, curso, login, cadastro, checkout, perfil). */
 export const nunakiTheme = createTheme({
   palette: {
     mode: 'light',
@@ -214,13 +227,165 @@ export const nunakiTheme = createTheme({
     text: { primary: nk.ink, secondary: nk.ink60 },
     primary: { main: nk.red, contrastText: nk.white },
     secondary: { main: nk.blue, contrastText: nk.white },
+    error: { main: status.danger },
+    warning: { main: status.warning },
+    success: { main: status.success },
+    info: { main: nk.blue },
     divider: nk.ink8,
   },
+  shape: { borderRadius: 10 },
   typography: {
     fontFamily: fonts.sans,
-    button: { textTransform: 'none' },
+    // Pesos e tracking da tabela 1.4 (tracking negativo em tudo ≥ 22px)
+    h1: { ...titleType, fontWeight: 620, letterSpacing: '-0.035em' },
+    h2: { ...titleType, fontWeight: 650, letterSpacing: '-0.03em' },
+    h3: { ...titleType, fontWeight: 600 },
+    h4: { ...titleType, fontWeight: 600 },
+    h5: { ...titleType, fontWeight: 650, letterSpacing: '-0.02em' },
+    h6: { ...titleType, fontWeight: 650, letterSpacing: '-0.02em' },
+    overline: { fontFamily: fonts.mono, letterSpacing: '0.12em', fontSize: 11 },
+    button: { textTransform: 'none', fontWeight: 560 },
   },
   components: {
-    MuiButton: { defaultProps: { disableElevation: true, disableRipple: true } },
+    // Botões pill (1.5): contained = vermelho; outlined = borda tinta que inverte no hover; text = tinta.
+    MuiButton: {
+      defaultProps: { disableElevation: true, disableRipple: true },
+      styleOverrides: {
+        root: {
+          borderRadius: 99,
+          height: 40,
+          paddingInline: 22,
+          fontFamily: fonts.sans,
+          fontSize: 14.688,
+          whiteSpace: 'nowrap',
+          transition: 'background-color .2s, border-color .2s, color .2s',
+          '&.Mui-focusVisible': focusRing,
+        },
+        sizeSmall: { height: 32, paddingInline: 14, fontSize: 13 },
+        sizeLarge: { height: 48, paddingInline: 26, fontSize: 16, fontWeight: 600 },
+        outlined: { borderColor: 'currentColor' },
+      },
+      variants: [
+        {
+          props: { variant: 'outlined', color: 'primary' },
+          style: { color: nk.ink, borderColor: nk.ink, '&:hover': { backgroundColor: nk.ink, color: nk.white } },
+        },
+        { props: { variant: 'text', color: 'primary' }, style: { color: nk.ink, '&:hover': { backgroundColor: nk.ink8 } } },
+      ],
+    },
+    // Campo de texto: branco, raio 10 e padding generoso (busca do Doctor Mouse, 2.6), borda 16% da tinta.
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: {
+          borderRadius: 10,
+          backgroundColor: nk.white,
+          '& .MuiOutlinedInput-notchedOutline': { borderColor: nk.ink16, transition: 'border-color .2s' },
+          '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: nk.ink25 },
+          '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: nk.ink, borderWidth: 1 },
+          '&.Mui-error .MuiOutlinedInput-notchedOutline': { borderColor: status.danger },
+        },
+      },
+    },
+    MuiInputLabel: { styleOverrides: { root: { color: nk.ink60, '&.Mui-focused': { color: nk.ink } } } },
+    MuiCheckbox: { defaultProps: { color: 'secondary', disableRipple: true } },
+    // Superfícies: card branco com hairline inset, sem sombra projetada (1.6 / 1.9).
+    MuiPaper: {
+      styleOverrides: {
+        root: { backgroundImage: 'none' },
+        rounded: { borderRadius: 13 },
+        outlined: { border: 'none', boxShadow: hairline },
+        elevation1: { boxShadow: hairline },
+      },
+    },
+    // Acordeão também é um Paper, mas fica DENTRO de cards (conteúdo do curso, FAQ): sem a hairline própria.
+    MuiAccordion: { styleOverrides: { root: { boxShadow: 'none' } } },
+    MuiMenu: { styleOverrides: { paper: { borderRadius: 12, boxShadow: `${hairline}, 0 12px 32px -12px #03101a59` } } },
+    MuiDialog: { styleOverrides: { paper: { borderRadius: 13, boxShadow: `${hairline}, 0 24px 60px -20px #03101a66` } } },
+    MuiDialogTitle: { styleOverrides: { root: { ...titleType, fontWeight: 650, fontSize: 22, letterSpacing: '-0.02em' } } },
+    MuiAlert: { styleOverrides: { root: { borderRadius: 10, alignItems: 'center' } } },
+    // Abas = chips de filtro da Nunaki: ativo azul, inativos brancos com borda 16%.
+    MuiTabs: {
+      styleOverrides: {
+        root: { minHeight: 0 },
+        indicator: { display: 'none' },
+        list: { gap: 8 },
+      },
+    },
+    MuiTab: {
+      defaultProps: { disableRipple: true },
+      styleOverrides: {
+        root: {
+          minHeight: 35,
+          height: 35,
+          padding: '9.75px 16.25px',
+          borderRadius: 99,
+          border: `1px solid ${nk.ink16}`,
+          backgroundColor: nk.white,
+          color: nk.ink,
+          fontSize: 13,
+          fontWeight: 560,
+          textTransform: 'none',
+          transition: 'background-color .2s, border-color .2s, color .2s',
+          '&.Mui-selected': { backgroundColor: nk.blue, borderColor: nk.blue, color: nk.white },
+          '&.Mui-focusVisible': focusRing,
+        },
+      },
+    },
+    // Chip = pill/badge mono (1.6): DM Mono 10px, caixa alta.
+    MuiChip: {
+      styleOverrides: {
+        root: {
+          height: 24,
+          borderRadius: 99,
+          fontFamily: fonts.mono,
+          fontSize: 10,
+          letterSpacing: '1.2px',
+          textTransform: 'uppercase',
+        },
+        label: { paddingInline: 10 },
+      },
+    },
+    MuiLink: { defaultProps: { underline: 'hover' }, styleOverrides: { root: { color: nk.blue, fontWeight: 600 } } },
+    MuiCircularProgress: { styleOverrides: { root: { color: nk.ink } } },
+    MuiSkeleton: { styleOverrides: { root: { backgroundColor: nk.ink8 } } },
+  },
+})
+
+/**
+ * Tema escuro para o que fica sobre a tinta: a pílula de vidro da navbar (busca de cursos, menu da conta).
+ * Mesma tipografia; superfícies #1b1c1f com hairline branca.
+ */
+export const nunakiDarkTheme = createTheme({
+  palette: {
+    mode: 'dark',
+    background: { default: nk.ink, paper: '#1b1c1f' },
+    text: { primary: nk.white, secondary: nk.onDark72 },
+    primary: { main: nk.red, contrastText: nk.white },
+    secondary: { main: nk.blue, contrastText: nk.white },
+    divider: '#ffffff14',
+  },
+  shape: { borderRadius: 10 },
+  typography: { fontFamily: fonts.sans, button: { textTransform: 'none', fontWeight: 560 } },
+  components: {
+    MuiButton: {
+      defaultProps: { disableElevation: true, disableRipple: true },
+      styleOverrides: {
+        root: { borderRadius: 99, height: 40, paddingInline: 18, fontSize: 13, transition: 'background-color .2s, border-color .2s, color .2s' },
+        outlined: { borderColor: '#ffffff40', '&:hover': { backgroundColor: nk.white, color: nk.ink, borderColor: nk.white } },
+      },
+    },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: {
+          borderRadius: 99,
+          backgroundColor: '#ffffff0f',
+          '& .MuiOutlinedInput-notchedOutline': { borderColor: '#ffffff1f' },
+          '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#ffffff40' },
+          '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: nk.white, borderWidth: 1 },
+        },
+      },
+    },
+    MuiPaper: { styleOverrides: { root: { backgroundImage: 'none', boxShadow: 'inset 0 0 0 1px #ffffff14, 0 16px 40px -16px #000000b3' } } },
+    MuiMenu: { styleOverrides: { paper: { borderRadius: 12 } } },
   },
 })

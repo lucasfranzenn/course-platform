@@ -41,10 +41,12 @@ export default function UserMenu({ user }: { user: User }) {
         aria-haspopup="menu"
         aria-controls={anchor ? 'user-menu' : undefined}
         aria-expanded={anchor !== null}
-        sx={{ maxWidth: { xs: 180, sm: 260 } }}
+        aria-label={`Menu da conta de ${user.displayName}`}
+        // No celular fica só o ícone (a navbar precisa do espaço para a busca); a partir do sm aparece o nome.
+        sx={{ maxWidth: { xs: 'none', sm: 260 }, minWidth: 0, px: { xs: 1.5, sm: 2 }, '& .MuiButton-endIcon': { ml: { xs: 0, sm: 1 } } }}
       >
         {/* Nome comprido não quebra a navbar: corta com reticências */}
-        <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           Olá, {user.displayName}
         </Box>
       </Button>
