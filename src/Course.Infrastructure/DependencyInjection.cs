@@ -2,6 +2,7 @@ using Course.Application.Abstractions;
 using Course.Infrastructure.Payments;
 using Course.Infrastructure.Persistence;
 using Course.Infrastructure.Photos;
+using Course.Infrastructure.Videos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -25,6 +26,13 @@ public static class DependencyInjection
         // Singleton pelo mesmo motivo: o StripeClient é thread-safe e reaproveita as conexões HTTP.
         // As configurações vêm de StripeSettings (configurado e validado no Program.cs).
         services.AddSingleton<IPaymentGateway, StripePaymentGateway>();
+
+        // Vídeos das aulas. Singletons: só guardam caminhos e configuração (VideoStorageSettings, no Program.cs).
+        // A fila PRECISA ser singleton: o endpoint de upload e o worker têm que ver a mesma fila.
+        services.AddSingleton<VideoPaths>();
+        services.AddSingleton<IVideoStorage, LocalVideoStorage>();
+        services.AddSingleton<IVideoProcessor, FfmpegVideoProcessor>();
+        services.AddSingleton<IVideoJobQueue, VideoJobQueue>();
 
         return services;
     }

@@ -1,5 +1,6 @@
 using Course.Application.Abstractions;
 using Course.Domain.Entities;
+using Course.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -55,6 +56,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 .HasForeignKey(s => s.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        // Mesmo esquema do status da assinatura: texto ("Ready") em vez de número.
+        // HasDefaultValue: as aulas que já existem ganham "None" na migration (sem isso viria "",
+        // que não é um VideoStatus válido e quebraria a leitura).
+        builder.Entity<Lesson>()
+            .Property(l => l.VideoStatus)
+            .HasConversion<string>()
+            .HasMaxLength(32)
+            .HasDefaultValue(VideoStatus.None);
 
         builder.Entity<ProcessedPaymentEvent>(processedEvent =>
         {

@@ -1,12 +1,14 @@
 using Course.Api.Endpoints;
 using Course.Api.Extensions;
 using Course.Api.Middlewares;
+using Course.Api.Workers;
 using Course.Application;
 using Course.Domain.Entities;
 using Course.Infrastructure;
 using Course.Infrastructure.Payments;
 using Course.Infrastructure.Persistence;
 using Course.Infrastructure.Photos;
+using Course.Infrastructure.Videos;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,6 +35,15 @@ builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddIdentityWithCookies();
 
 builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection("CloudinarySettings"));
+
+// Pasta dos vídeos das aulas. Sem a seção "VideoStorage" no appsettings, usa "videos" dentro do Course.Api.
+// Caminho relativo vira absoluto a partir da pasta da API (absoluto continua como está).
+builder.Services.AddOptions<VideoStorageSettings>()
+    .Bind(builder.Configuration.GetSection("VideoStorage"))
+    .PostConfigure(s => s.RootPath = Path.Combine(builder.Environment.ContentRootPath, s.RootPath));
+
+// Converte os vídeos enviados pelo admin (fila + ffmpeg), um por vez, em segundo plano.
+builder.Services.AddHostedService<VideoProcessingWorker>();
 
 // ValidateOnStart: configuração errada derruba a API ao subir, e não só na hora que alguém tenta pagar.
 builder.Services.AddOptions<StripeSettings>()
@@ -89,6 +100,7 @@ app.UseAuthorization();
 app.MapEndpoints<AccountEndpoints>();
 app.MapEndpoints<CourseEndpoints>();
 app.MapEndpoints<ModuleEndpoints>();
+app.MapEndpoints<LessonEndpoints>();
 app.MapEndpoints<AdminEndpoints>();
 app.MapEndpoints<PaymentEndpoints>();
 

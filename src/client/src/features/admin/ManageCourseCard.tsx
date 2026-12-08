@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react'
 import { Button, Card, CardActions, CardContent, Typography } from '@mui/material'
+import { Link } from 'react-router'
 import { getProblem } from '../../lib/problemDetails'
 import type { Course } from '../../types/course'
 import { validateCoverFile } from '../../utils/validateCoverFile'
@@ -60,6 +61,7 @@ export default function ManageCourseCard({ course, onEdit, onDelete }: Props) {
         )}
       </CardContent>
       <CardActions sx={{ flexWrap: 'wrap', px: 2, pb: 2 }}>
+        <Button size="small" component={Link} to={`/admin/courses/${course.id}/content`}>Conteúdo</Button>
         <Button size="small" onClick={() => onEdit(course)}>Editar</Button>
         {/* component="label": clicar no botão abre o seletor de arquivo do input escondido */}
         <Button size="small" component="label" loading={checking || setPhoto.isPending}>
