@@ -6,6 +6,7 @@ import CoursesPage from '../pages/CoursesPage'
 import HomePage from '../pages/HomePage'
 import LoginPage from '../pages/LoginPage'
 import ManageAdminsPage from '../pages/ManageAdminsPage'
+import ManageCourseContentPage from '../pages/ManageCourseContentPage'
 import ManageCoursesPage from '../pages/ManageCoursesPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import ProfilePage from '../pages/ProfilePage'
@@ -24,6 +25,7 @@ export const router = createBrowserRouter([
       { path: 'checkout', element: <CheckoutPage /> },
       { path: 'profile', element: <ProfilePage /> },
       { path: 'admin/courses', element: <ManageCoursesPage /> },
+      { path: 'admin/courses/:courseId/content', element: <ManageCourseContentPage /> },
       { path: 'admin/admins', element: <ManageAdminsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

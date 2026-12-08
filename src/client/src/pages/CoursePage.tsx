@@ -1,5 +1,5 @@
 import { Box, Button, CircularProgress, Stack, Tab, Tabs, Typography } from '@mui/material'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { isAdmin } from '../features/account/roles'
 import { useCurrentUser } from '../features/account/useAccount'
@@ -92,6 +92,8 @@ export default function CoursePage() {
         <Box component="section" aria-label="Aula">
           {canWatch && lessonsLoading ? (
             <StageSpinner />
+          ) : canWatch && currentLesson && currentLesson.videoStatus !== 'Ready' ? (
+            <StageMessage text={pendingVideoMessages[currentLesson.videoStatus]} />
           ) : canWatch && currentLesson ? (
             <Suspense fallback={<StageSpinner />}>
               {/* key: cada aula ganha um player novo (estado e hls.js começam do zero) */}
@@ -165,14 +167,39 @@ function PageSpinner() {
   )
 }
 
+// Aula sem vídeo pronto: o palco explica em vez de abrir um player que daria erro.
+const pendingVideoMessages = {
+  None: 'O vídeo desta aula ainda não foi publicado.',
+  Processing: 'O vídeo desta aula está sendo preparado. Volte em alguns minutos.',
+  Failed: 'O vídeo desta aula está indisponível no momento.',
+} as const
+
 // Mesmo formato do palco (16:9, até a altura da tela) para a página não pular quando o player aparecer.
-function StageSpinner() {
+function StageBox({ children }: { children: ReactNode }) {
   return (
     <Box sx={{ bgcolor: '#000', display: 'flex', justifyContent: 'center' }}>
-      <Box sx={{ width: '100%', aspectRatio: '16 / 9', maxWidth: 'calc((100vh - 150px) * 16 / 9)', display: 'grid', placeItems: 'center' }}>
-        <CircularProgress />
+      <Box
+        sx={{ width: '100%', aspectRatio: '16 / 9', maxWidth: 'calc((100vh - 150px) * 16 / 9)', display: 'grid', placeItems: 'center', px: 3 }}
+      >
+        {children}
       </Box>
     </Box>
+  )
+}
+
+function StageSpinner() {
+  return (
+    <StageBox>
+      <CircularProgress />
+    </StageBox>
+  )
+}
+
+function StageMessage({ text }: { text: string }) {
+  return (
+    <StageBox>
+      <Typography sx={{ color: 'text.secondary', textAlign: 'center' }}>{text}</Typography>
+    </StageBox>
   )
 }
 
