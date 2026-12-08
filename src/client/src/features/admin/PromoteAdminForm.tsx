@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material'
 import { useForm } from 'react-hook-form'
+import { cwx, fonts, nk, type } from '../../styles/nunaki'
 import { muiField } from '../../lib/forms'
 import { getProblem, setServerErrors } from '../../lib/problemDetails'
 import { promoteAdminSchema, type PromoteAdminSchema } from '../../schemas/adminSchemas'
@@ -29,9 +30,14 @@ export default function PromoteAdminForm() {
     })
 
   return (
-    <Paper sx={{ p: 3 }}>
+    <Paper sx={{ p: cwx(1.5, 20) }}>
       <Stack spacing={2} component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <Typography variant="h6" component="h2">Promover a admin</Typography>
+        <Box>
+          <Typography sx={{ ...type.eyebrow, fontSize: 10, color: nk.ink60 }}>Novo acesso</Typography>
+          <Typography component="h2" sx={{ ...type.cardTitle, fontFamily: fonts.sans, mt: 0.5 }}>
+            Promover a admin
+          </Typography>
+        </Box>
         <Typography variant="body2" color="text.secondary">
           Informe o e-mail de uma conta já cadastrada. O novo admin poderá gerenciar os cursos.
         </Typography>

@@ -1,8 +1,11 @@
-import { Alert, Box, Button, CircularProgress, Container, Stack, Typography } from '@mui/material'
+import { Box, Button, Skeleton, Stack } from '@mui/material'
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
+import PageHeader from '../components/layout/PageHeader'
+import { EmptyState, ErrorBand, PageSpinner } from '../components/layout/States'
 import { isAdmin } from '../features/account/roles'
 import { useCurrentUser } from '../features/account/useAccount'
+import AdminTabs from '../features/admin/AdminTabs'
 import DeleteLessonDialog from '../features/admin/DeleteLessonDialog'
 import DeleteModuleDialog from '../features/admin/DeleteModuleDialog'
 import LessonFormDialog from '../features/admin/LessonFormDialog'
@@ -11,6 +14,7 @@ import ModuleFormDialog from '../features/admin/ModuleFormDialog'
 import { useCourse } from '../features/courses/useCourses'
 import { useModules } from '../features/modules/useModules'
 import { getProblem } from '../lib/problemDetails'
+import { cwx, pagePad } from '../styles/nunaki'
 import type { Lesson } from '../types/lesson'
 import type { Module } from '../types/module'
 
@@ -41,64 +45,82 @@ export default function ManageCourseContentPage() {
 
   if (!validId || (courseError && getProblem(error)?.status === 404)) {
     return (
-      <Container maxWidth="md" sx={{ py: 8 }}>
-        <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
-          <Typography variant="h4" component="h1">Curso não encontrado.</Typography>
-          <Button component={Link} to="/admin/courses" variant="outlined">Voltar para Gerenciar cursos</Button>
-        </Stack>
-      </Container>
+      <Box sx={pagePad}>
+        <AdminTabs />
+        <EmptyState
+          eyebrow="Admin · conteúdo"
+          title="Curso não encontrado."
+          text="Ele pode ter sido excluído. Volte para a lista de cursos."
+          action={
+            <Button component={Link} to="/admin/courses" variant="outlined">
+              Voltar para Gerenciar cursos
+            </Button>
+          }
+        />
+      </Box>
     )
   }
   if (coursePending) return <PageSpinner />
 
-  return (
-    <Container maxWidth="lg" sx={{ py: 6 }}>
-      <Stack spacing={4}>
-        <Box>
-          <Button component={Link} to="/admin/courses" size="small" sx={{ color: 'text.secondary', px: 1, ml: -1, mb: 1 }}>
-            ← Gerenciar cursos
-          </Button>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-end', justifyContent: 'space-between' }}>
-            <Box>
-              <Typography variant="h3" component="h1">{course?.title ?? 'Curso'}</Typography>
-              <Typography color="text.secondary" sx={{ mt: 1 }}>
-                Módulos e aulas, na ordem em que o aluno assiste. Os vídeos são convertidos no servidor depois do envio.
-              </Typography>
-            </Box>
-            <Stack direction="row" spacing={1}>
-              <Button component={Link} to={`/courses/${courseId}`} color="inherit">Ver como aluno</Button>
-              <Button variant="contained" onClick={() => setDialog({ kind: 'createModule' })}>Novo módulo</Button>
-            </Stack>
-          </Box>
-        </Box>
+  const countText = `${modules.length} ${modules.length === 1 ? 'módulo' : 'módulos'}`
 
-        {modulesPending ? (
-          <PageSpinner />
-        ) : modulesError ? (
-          <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => refetch()}>Tentar de novo</Button>}>
-            Não foi possível carregar os módulos.
-          </Alert>
-        ) : modules.length === 0 ? (
-          <Typography color="text.secondary">
-            Este curso ainda não tem módulos. Clique em "Novo módulo" para criar o primeiro.
-          </Typography>
-        ) : (
-          <Stack spacing={2}>
-            {modules.map(module => (
-              <ModuleContentCard
-                key={module.id}
-                courseId={courseId}
-                module={module}
-                onRename={m => setDialog({ kind: 'renameModule', module: m })}
-                onDelete={m => setDialog({ kind: 'deleteModule', module: m })}
-                onCreateLesson={m => setDialog({ kind: 'createLesson', module: m })}
-                onEditLesson={(m, lesson) => setDialog({ kind: 'editLesson', module: m, lesson })}
-                onDeleteLesson={(m, lesson) => setDialog({ kind: 'deleteLesson', module: m, lesson })}
-              />
-            ))}
+  return (
+    <Box sx={pagePad}>
+      <AdminTabs />
+      <Button component={Link} to="/admin/courses" size="small" sx={{ px: 1.5, ml: -1.5, mb: 1 }}>
+        ← Gerenciar cursos
+      </Button>
+      <PageHeader
+        eyebrow={modulesPending || modulesError ? 'Admin · conteúdo' : `Admin · conteúdo · ${countText}`}
+        title={course?.title ?? 'Curso'}
+        subtitle="Módulos e aulas, na ordem em que o aluno assiste. Os vídeos são convertidos no servidor depois do envio."
+        action={
+          <Stack direction="row" spacing={1}>
+            <Button component={Link} to={`/courses/${courseId}`} variant="outlined">
+              Ver como aluno
+            </Button>
+            <Button variant="contained" onClick={() => setDialog({ kind: 'createModule' })}>
+              + Novo módulo
+            </Button>
           </Stack>
-        )}
-      </Stack>
+        }
+      />
+
+      {modulesPending ? (
+        <Stack spacing={cwx(0.9, 12)} aria-busy="true" aria-label="Carregando módulos">
+          {[0, 1].map(i => (
+            <Skeleton key={i} variant="rounded" height={140} sx={{ borderRadius: '13px' }} />
+          ))}
+        </Stack>
+      ) : modulesError ? (
+        <ErrorBand message="Não foi possível carregar os módulos." onRetry={() => refetch()} />
+      ) : modules.length === 0 ? (
+        <EmptyState
+          eyebrow="Nenhum módulo"
+          title="Este curso ainda não tem módulos."
+          text="Crie o primeiro módulo; dentro dele você adiciona as aulas e envia os vídeos."
+          action={
+            <Button variant="contained" onClick={() => setDialog({ kind: 'createModule' })}>
+              + Novo módulo
+            </Button>
+          }
+        />
+      ) : (
+        <Stack spacing={cwx(0.9, 12)}>
+          {modules.map(module => (
+            <ModuleContentCard
+              key={module.id}
+              courseId={courseId}
+              module={module}
+              onRename={m => setDialog({ kind: 'renameModule', module: m })}
+              onDelete={m => setDialog({ kind: 'deleteModule', module: m })}
+              onCreateLesson={m => setDialog({ kind: 'createLesson', module: m })}
+              onEditLesson={(m, lesson) => setDialog({ kind: 'editLesson', module: m, lesson })}
+              onDeleteLesson={(m, lesson) => setDialog({ kind: 'deleteLesson', module: m, lesson })}
+            />
+          ))}
+        </Stack>
+      )}
 
       {/* Cada dialog só é montado quando está aberto: o formulário começa do zero a cada abertura */}
       {dialog?.kind === 'createModule' && <ModuleFormDialog courseId={courseId} onClose={closeDialog} />}
@@ -109,14 +131,6 @@ export default function ManageCourseContentPage() {
         <LessonFormDialog courseId={courseId} module={dialog.module} lesson={dialog.lesson} onClose={closeDialog} />
       )}
       {dialog?.kind === 'deleteLesson' && <DeleteLessonDialog courseId={courseId} lesson={dialog.lesson} onClose={closeDialog} />}
-    </Container>
-  )
-}
-
-function PageSpinner() {
-  return (
-    <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
-      <CircularProgress />
     </Box>
   )
 }
