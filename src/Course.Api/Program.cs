@@ -1,6 +1,7 @@
 using Course.Api.Endpoints;
 using Course.Api.Extensions;
 using Course.Api.Middlewares;
+using Course.Api.Workers;
 using Course.Application;
 using Course.Domain.Entities;
 using Course.Infrastructure;
@@ -40,6 +41,9 @@ builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection(
 builder.Services.AddOptions<VideoStorageSettings>()
     .Bind(builder.Configuration.GetSection("VideoStorage"))
     .PostConfigure(s => s.RootPath = Path.Combine(builder.Environment.ContentRootPath, s.RootPath));
+
+// Converte os vídeos enviados pelo admin (fila + ffmpeg), um por vez, em segundo plano.
+builder.Services.AddHostedService<VideoProcessingWorker>();
 
 // ValidateOnStart: configuração errada derruba a API ao subir, e não só na hora que alguém tenta pagar.
 builder.Services.AddOptions<StripeSettings>()

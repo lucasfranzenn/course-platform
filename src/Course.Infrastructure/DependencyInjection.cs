@@ -27,8 +27,12 @@ public static class DependencyInjection
         // As configurações vêm de StripeSettings (configurado e validado no Program.cs).
         services.AddSingleton<IPaymentGateway, StripePaymentGateway>();
 
-        // Singleton: só guarda o caminho da pasta. A pasta vem de VideoStorageSettings (Program.cs).
+        // Vídeos das aulas. Singletons: só guardam caminhos e configuração (VideoStorageSettings, no Program.cs).
+        // A fila PRECISA ser singleton: o endpoint de upload e o worker têm que ver a mesma fila.
+        services.AddSingleton<VideoPaths>();
         services.AddSingleton<IVideoStorage, LocalVideoStorage>();
+        services.AddSingleton<IVideoProcessor, FfmpegVideoProcessor>();
+        services.AddSingleton<IVideoJobQueue, VideoJobQueue>();
 
         return services;
     }

@@ -2,6 +2,7 @@ using Course.Api.Contracts;
 using Course.Application.Abstractions;
 using Course.Application.Lessons;
 using Course.Domain.Constants;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Course.Api.Endpoints;
@@ -22,6 +23,10 @@ public sealed class LessonEndpoints(IHttpContextAccessor httpContextAccessor)
         // Arquivos HLS da aula (master.m3u8, playlists por qualidade e pedaços .ts).
         // O link só funciona com o cookie de quem tem role: copiado para outra pessoa, devolve 401.
         group.MapGet("/{id:int}/video/{fileName}", GetVideoFile).RequireAuthorization(Policies.WatchLessons);
+        // Envio do .mp4: o corpo da requisição é o próprio arquivo (Content-Type: video/mp4), sem multipart.
+        // Assim o arquivo vai direto para o disco, sem o ASP.NET guardar uma cópia temporária antes.
+        group.MapPut("/{id:int}/video", UploadVideo).RequireAuthorization(Roles.Admin);
+
         group.MapPost("/", Create).RequireAuthorization(Roles.Admin);
         group.MapPut("/{id:int}", Update).RequireAuthorization(Roles.Admin);
         group.MapDelete("/{id:int}", Delete).RequireAuthorization(Roles.Admin);
@@ -63,6 +68,25 @@ public sealed class LessonEndpoints(IHttpContextAccessor httpContextAccessor)
         response.Headers.CacheControl = "private, max-age=3600";
 
         return TypedResults.Stream(stream, contentType);
+    }
+
+    // 202 Accepted: o arquivo chegou, mas o vídeo só fica pronto quando o worker terminar de converter.
+    // O client acompanha pelo videoStatus da aula (Processing -> Ready ou Failed).
+    private async Task<Results<Accepted<LessonResponse>, NotFound>> UploadVideo(
+        int courseId, int moduleId, int id, HttpRequest request, CancellationToken ct)
+    {
+        // O Kestrel recusa corpos acima de ~28 MB por padrão. Libera até o máximo de vídeo só nesta requisição
+        // (precisa ser antes de ler o corpo; o resto da API continua com o limite padrão).
+        var bodySize = request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>();
+        if (bodySize is { IsReadOnly: false })
+            bodySize.MaxRequestBodySize = LessonVideoRules.MaxBytes;
+
+        var command = new UploadLessonVideoCommand(courseId, moduleId, id, request.Body, request.ContentType, request.ContentLength);
+
+        var lesson = await Mediator.SendAsync(command, ct);
+        return lesson is null
+            ? TypedResults.NotFound()
+            : TypedResults.Accepted($"/api/courses/{courseId}/modules/{moduleId}/lessons/{id}", lesson);
     }
 
     private async Task<Results<Created<LessonResponse>, NotFound>> Create(

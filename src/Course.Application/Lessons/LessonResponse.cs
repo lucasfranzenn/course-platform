@@ -10,11 +10,12 @@ public sealed record LessonResponse(
     string Title,
     string Description,
     int Order,
+    string VideoStatus, // "None", "Processing", "Ready" ou "Failed" (texto, como o Status da assinatura)
     DateTime CreatedAt);
 
 // Mapeamento manual: entidade -> DTO de resposta.
 public static class LessonMappings
 {
     public static LessonResponse ToResponse(this Lesson lesson) =>
-        new(lesson.Id, lesson.ModuleId, lesson.Title, lesson.Description, lesson.Order, lesson.CreatedAt);
+        new(lesson.Id, lesson.ModuleId, lesson.Title, lesson.Description, lesson.Order, lesson.VideoStatus.ToString(), lesson.CreatedAt);
 }

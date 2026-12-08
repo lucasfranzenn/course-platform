@@ -1,16 +1,13 @@
 using Course.Application.Abstractions;
-using Microsoft.Extensions.Options;
 
 namespace Course.Infrastructure.Videos;
 
 // Lê os vídeos de uma pasta no disco do servidor: {RootPath}/lessons/{lessonId}/{fileName}.
-public sealed class LocalVideoStorage(IOptions<VideoStorageSettings> options) : IVideoStorage
+public sealed class LocalVideoStorage(VideoPaths paths) : IVideoStorage
 {
-    private readonly string _root = Path.GetFullPath(options.Value.RootPath);
-
     public Task<Stream?> OpenAsync(int lessonId, string fileName, CancellationToken ct = default)
     {
-        var lessonFolder = LessonFolder(lessonId);
+        var lessonFolder = paths.LessonFolder(lessonId);
         var path = Path.GetFullPath(Path.Combine(lessonFolder, fileName));
 
         // Segunda barreira contra path traversal (a primeira é o formato do nome, validado na API):
@@ -30,13 +27,11 @@ public sealed class LocalVideoStorage(IOptions<VideoStorageSettings> options) : 
 
     public Task DeleteAsync(int lessonId, CancellationToken ct = default)
     {
-        var lessonFolder = LessonFolder(lessonId);
+        var lessonFolder = paths.LessonFolder(lessonId);
 
         if (Directory.Exists(lessonFolder))
             Directory.Delete(lessonFolder, recursive: true);
 
         return Task.CompletedTask;
     }
-
-    private string LessonFolder(int lessonId) => Path.Combine(_root, "lessons", lessonId.ToString());
 }
