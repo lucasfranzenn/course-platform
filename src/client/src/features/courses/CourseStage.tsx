@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import placeholderCover from '../../assets/course-placeholder.jpg'
 import { nk } from '../../styles/nunaki'
 import type { Course } from '../../types/course'
-import CourseCover from './CourseCover'
 
 // Altura ocupada acima do palco (navbar + barra do título). O palco nunca passa da altura da tela.
 const CHROME_HEIGHT = 150
@@ -47,10 +46,6 @@ export default function CourseStage({ course, locked }: Props) {
             transform: 'scale(1.2)', // o blur clareia as bordas; ampliando, elas ficam fora do quadro
           }}
         />
-
-        <Box sx={{ position: 'relative', width: 'min(72%, 560px)', boxShadow: '0 30px 60px -20px rgba(0, 0, 0, 0.8)' }}>
-          <CourseCover course={course} />
-        </Box>
 
         {locked ? (
           <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
