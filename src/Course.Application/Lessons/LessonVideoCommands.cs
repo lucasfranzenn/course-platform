@@ -29,6 +29,7 @@ public sealed class LessonVideoCommandHandler(
     IVideoProcessor processor,
     IVideoJobQueue queue,
     IVideoStorage videos,
+    IVideoConversionProgress conversions,
     ILogger<LessonVideoCommandHandler> logger) :
     IRequestHandler<UploadLessonVideoCommand, LessonResponse?>,
     IRequestHandler<ProcessLessonVideoCommand, bool>,
@@ -68,30 +69,42 @@ public sealed class LessonVideoCommandHandler(
             return false;
         }
 
-        var status = VideoStatus.Ready;
+        // Saiu da fila: com 0 registrado, o client troca "Na fila" por "Convertendo 0%".
+        conversions.Report(command.LessonId, 0);
         try
         {
-            await processor.ProcessAsync(command.LessonId, command.UploadPath, ct);
+            var status = VideoStatus.Ready;
+            try
+            {
+                await processor.ProcessAsync(
+                    command.LessonId, command.UploadPath, fraction => conversions.Report(command.LessonId, fraction), ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Video conversion failed for lesson {LessonId}", command.LessonId);
+                status = VideoStatus.Failed;
+            }
+
+            // E confere de novo DEPOIS de converter: a aula pode ter sido excluída enquanto o ffmpeg rodava.
+            var lesson = await db.Lessons.FirstOrDefaultAsync(l => l.Id == command.LessonId, ct);
+            if (lesson is null)
+            {
+                // Aula (ou o módulo/curso dela) saiu do banco no meio: o vídeo recém-publicado não serve para ninguém.
+                await videos.TryDeleteVideosAsync([command.LessonId], logger, ct);
+                return false;
+            }
+
+            lesson.VideoStatus = status;
+            await db.SaveChangesAsync(ct);
+
+            return status == VideoStatus.Ready;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        finally
         {
-            logger.LogError(ex, "Video conversion failed for lesson {LessonId}", command.LessonId);
-            status = VideoStatus.Failed;
+            // Só depois de gravar o status: se limpasse antes, por um instante a aula apareceria
+            // como Processing sem progresso, e o client mostraria "Na fila" com o vídeo já pronto.
+            conversions.Clear(command.LessonId);
         }
-
-        // E confere de novo DEPOIS de converter: a aula pode ter sido excluída enquanto o ffmpeg rodava.
-        var lesson = await db.Lessons.FirstOrDefaultAsync(l => l.Id == command.LessonId, ct);
-        if (lesson is null)
-        {
-            // Aula (ou o módulo/curso dela) saiu do banco no meio: o vídeo recém-publicado não serve para ninguém.
-            await videos.TryDeleteVideosAsync([command.LessonId], logger, ct);
-            return false;
-        }
-
-        lesson.VideoStatus = status;
-        await db.SaveChangesAsync(ct);
-
-        return status == VideoStatus.Ready;
     }
 
     public async Task<int> HandleAsync(ResetInterruptedVideosCommand command, CancellationToken ct = default)

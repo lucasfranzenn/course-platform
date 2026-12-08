@@ -9,7 +9,8 @@ public interface IVideoProcessor
 
     // Converte o upload para HLS e publica na pasta da aula, substituindo o vídeo anterior.
     // O upload temporário é apagado no fim, dando certo ou não. Lança exceção se a conversão falhar.
-    Task ProcessAsync(int lessonId, string uploadPath, CancellationToken ct = default);
+    // onProgress recebe de 0 a 1 conforme o ffmpeg avança (não é chamado se não der para saber a duração do vídeo).
+    Task ProcessAsync(int lessonId, string uploadPath, Action<double>? onProgress = null, CancellationToken ct = default);
 
     // Apaga um upload sem converter (a aula foi excluída antes de chegar a vez dela na fila).
     Task DiscardUploadAsync(string uploadPath, CancellationToken ct = default);
