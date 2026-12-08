@@ -42,6 +42,9 @@ function CourseSearchField({ initialSearch }: { initialSearch: string }) {
       open={open && term !== ''}
       onOpen={() => setOpen(true)}
       onClose={() => setOpen(false)}
+      // Valor sempre null: a barra não "guarda" o curso escolhido, ela só navega.
+      // Sem isso o MUI escreveria o título do curso de volta no campo depois da navegação.
+      value={null}
       inputValue={inputValue}
       onInputChange={(_, value) => setInputValue(value)}
       // A filtragem é nossa (a mesma regra da CoursesPage), não a padrão do MUI.
@@ -52,8 +55,14 @@ function CourseSearchField({ initialSearch }: { initialSearch: string }) {
       // string = Enter com texto livre; Course = clicou (ou Enter) num item do menu.
       onChange={(_, value) => {
         if (value === null) return
-        // Ainda não existe página de detalhe do curso: escolher um item mostra só ele no catálogo.
-        goToSearch(typeof value === 'string' ? value : value.title)
+        // Enter com texto livre: catálogo filtrado pelo termo.
+        if (typeof value === 'string') {
+          goToSearch(value)
+          return
+        }
+        // Escolheu um curso no menu: vai direto para a página dele e limpa o campo.
+        setInputValue('')
+        navigate(`/courses/${value.id}`)
       }}
       blurOnSelect
       noOptionsText="Nenhum curso encontrado"
