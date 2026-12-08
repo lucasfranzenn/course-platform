@@ -10,6 +10,7 @@ using Course.Infrastructure.Persistence;
 using Course.Infrastructure.Photos;
 using Course.Infrastructure.Videos;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -97,11 +98,15 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.MapEndpoints<AccountEndpoints>();
 app.MapEndpoints<CourseEndpoints>();
 app.MapEndpoints<ModuleEndpoints>();
 app.MapEndpoints<LessonEndpoints>();
 app.MapEndpoints<AdminEndpoints>();
 app.MapEndpoints<PaymentEndpoints>();
+app.MapEndpoints<HealthEndpoints>();
 
 app.Run();

@@ -1,0 +1,25 @@
+# Contexto do build da API (raiz do repositório). O client tem o próprio .dockerignore.
+
+# Segredos: NUNCA dentro da imagem. No compose eles chegam por variável de ambiente (.env).
+**/appsettings.json
+**/.env
+**/*.local
+
+# Gerados no build / pesados e desnecessários para compilar
+**/bin/
+**/obj/
+**/node_modules/
+src/Course.Api/videos/
+src/Course.Api/wwwroot/
+src/client/
+tests/
+*.mp4
+
+# Coisas locais
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+docs/
+scripts/
