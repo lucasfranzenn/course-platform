@@ -1,0 +1,8 @@
+# /etc/caddy/Caddyfile na VPS.
+# O Caddy pede e renova o certificado HTTPS (Let's Encrypt) sozinho, desde que o domínio aponte
+# para o IP da VPS e as portas 80 e 443 estejam abertas no firewall.
+# DNS no Cloudflare: registro A "cursos" -> 34.24.168.134, com a nuvem CINZA (DNS only). Ver DEPLOY.md, passo 1.
+
+cursos.marfranimports.com.br {
+	reverse_proxy 127.0.0.1:5000
+}

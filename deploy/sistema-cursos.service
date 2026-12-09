@@ -1,0 +1,45 @@
+# /etc/systemd/system/sistema-cursos.service na VPS.
+# Instalar/atualizar:  sudo systemctl daemon-reload && sudo systemctl enable --now sistema-cursos
+# Logs:                journalctl -u sistema-cursos -f
+
+[Unit]
+Description=Sistema Cursos (API .NET + build do React)
+# O Postgres roda no Docker (deploy/db/compose.yml). Mesmo assim a API pode subir antes dele aceitar
+# conexões; aí a migration falha, a API cai e o Restart=always tenta de novo em 5s até dar certo.
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+# Usuário de sistema, sem login e sem home (criado no DEPLOY.md, passo 3).
+User=sistema-cursos
+Group=sistema-cursos
+
+# Pasta substituída a cada deploy. Nada que precise sobreviver ao deploy pode ficar aqui.
+WorkingDirectory=/opt/sistema-cursos/app
+# Publish self-contained (linux-x64): o executável já traz o runtime do .NET.
+ExecStart=/opt/sistema-cursos/app/Course.Api
+
+# Segredos (connection string, Stripe, Cloudinary, admin): fora do repositório e do publish.
+EnvironmentFile=/etc/sistema-cursos/sistema-cursos.env
+
+Environment=ASPNETCORE_ENVIRONMENT=Production
+# Só localhost: o Caddy é a única porta de entrada (HTTPS).
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
+
+# Pastas persistentes. O systemd cria /var/lib/sistema-cursos/{videos,keys} com dono = User acima.
+StateDirectory=sistema-cursos sistema-cursos/videos sistema-cursos/keys
+StateDirectoryMode=0750
+Environment=VideoStorage__RootPath=/var/lib/sistema-cursos/videos
+Environment=DataProtection__KeysPath=/var/lib/sistema-cursos/keys
+
+# Caiu? Sobe de novo em 5s (inclusive se o Postgres ainda não estava pronto no boot).
+Restart=always
+RestartSec=5
+# Tempo para a API terminar as requisições em andamento antes de ser morta.
+TimeoutStopSec=30
+
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
