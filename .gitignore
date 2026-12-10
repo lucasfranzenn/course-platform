@@ -496,3 +496,7 @@ src/client/public/fonts
 # Vídeos das aulas (HLS gerado pelo scripts/convert-video.ps1): pesados e são o conteúdo pago
 src/Course.Api/videos/
 src/client/.env.production
+
+# Segredos do deploy (só o .example vai para o git)
+deploy/*.env
+deploy/db/.env

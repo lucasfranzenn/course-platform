@@ -9,6 +9,7 @@ using Course.Infrastructure.Payments;
 using Course.Infrastructure.Persistence;
 using Course.Infrastructure.Photos;
 using Course.Infrastructure.Videos;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -32,21 +33,41 @@ builder.Services.AddCors();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
 
+// Em Development vem do appsettings.Development.json / user-secrets.
+// Em Production (VPS) nenhum dos dois é lido: vem da variável de ambiente
+// ConnectionStrings__DefaultConnection (arquivo /etc/sistema-cursos/sistema-cursos.env, ver deploy/DEPLOY.md).
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
-        "Connection string 'DefaultConnection' não configurada. Rode: " +
-        "dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" " +
-        "\"Host=localhost;Port=5432;Database=course_system;Username=postgres;Password=postgres\" --project src/Course.Api");
+        $"Connection string 'DefaultConnection' não configurada (ambiente: {builder.Environment.EnvironmentName}). " +
+        "Em produção: defina a variável de ambiente ConnectionStrings__DefaultConnection. " +
+        "Em dev: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" " +
+        "\"Host=localhost;Port=5432;Database=course-system;Username=postgres;Password=postgres\" --project src/Course.Api");
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddIdentityWithCookies();
 
+// Data Protection: as chaves que assinam/criptografam o cookie de login.
+// Sem configurar, o .NET guarda em ~/.aspnet/DataProtection-Keys do usuário do processo; um usuário
+// de serviço sem home deixa as chaves só em memória, e cada restart desloga todo mundo.
+// Na VPS o systemd define DataProtection__KeysPath (pasta persistente em /var/lib). Sem a chave, fica o padrão
+// (dev e Docker, que já tem volume para a pasta padrão).
+var keysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(keysPath))
+{
+    builder.Services.AddDataProtection()
+        // Nome fixo: sem isto o .NET usa a pasta da app como "nome", e publicar em outra pasta invalidaria os cookies.
+        .SetApplicationName("sistema-cursos")
+        .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
+
 builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection("CloudinarySettings"));
 
 // Pasta dos vídeos das aulas. Sem a seção "VideoStorage" no appsettings, usa "videos" dentro do Course.Api.
 // Caminho relativo vira absoluto a partir da pasta da API (absoluto continua como está).
+// Em produção use SEMPRE absoluto e fora da pasta do publish (VideoStorage__RootPath=/var/lib/sistema-cursos/videos):
+// o deploy substitui a pasta da API inteira, e os vídeos iriam junto.
 builder.Services.AddOptions<VideoStorageSettings>()
     .Bind(builder.Configuration.GetSection("VideoStorage"))
     .PostConfigure(s => s.RootPath = Path.Combine(builder.Environment.ContentRootPath, s.RootPath));
@@ -97,6 +118,14 @@ using (var scope = app.Services.CreateScope())
     {
         var logger = services.GetRequiredService<ILogger<Program>>();
         logger.LogError(ex, "An error occurred during migration or seeding");
+
+        // Fora de Development, API sem tabelas é pior que API fora do ar: /api/health daria 200 e tudo
+        // que usa o banco daria 500. Derrubando o processo, o systemd (Restart=always, RestartSec=5)
+        // sobe de novo e tenta outra vez, o que resolve o Postgres que só demorou a subir no boot.
+        // Se a migration estiver quebrada, o serviço fica reiniciando e o erro aparece no journalctl.
+        // Em Development continua no ar, para não travar quem esqueceu o Postgres desligado.
+        if (!app.Environment.IsDevelopment())
+            throw;
     }
 }
 
